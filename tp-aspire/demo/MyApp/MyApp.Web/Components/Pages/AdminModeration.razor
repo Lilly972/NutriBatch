@@ -1,0 +1,77 @@
+@page "/admin/moderation"
+@attribute [Authorize(Roles = "Admin")]
+@inject NutriBatchClient Client
+@inject ILogger<AdminModeration> Logger
+
+<PageTitle>Modération — NutriBatch</PageTitle>
+<p class="eyebrow">Espace administrateur</p>
+<h1>Modération des photos</h1>
+<p class="muted">Retirez du mur communautaire une photo qui ne respecte pas les règles de partage.</p>
+
+@if (error is not null)
+{
+    <p class="alert alert-warning" role="alert">@error</p>
+}
+@if (notice is not null)
+{
+    <p class="alert alert-success" role="status">@notice</p>
+}
+@if (meals is null)
+{
+    <p>Chargement des publications…</p>
+}
+else if (meals.Count == 0)
+{
+    <div class="panel"><p class="mb-0">Aucune photo publiée à modérer.</p></div>
+}
+else
+{
+    <div class="community-grid">
+        @foreach (var meal in meals)
+        {
+            <article class="community-card" @key="meal.Id">
+                <img src="@meal.Photo" alt="Photo publiée par @meal.UserDisplayName" />
+                <div class="community-card-content">
+                    <h2 class="h5">@meal.RecipeName</h2>
+                    <p class="muted">Par @meal.UserDisplayName · @meal.CompletedAt?.ToLocalTime().ToString("dd MMM yyyy")</p>
+                    <button class="btn btn-outline-danger" @onclick="() => RemovePhotoAsync(meal.Id)">Retirer la photo</button>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    private List<CommunityMealDto>? meals;
+    private string? error;
+    private string? notice;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            meals = await Client.GetCommunityFeedAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Chargement du flux communautaire impossible.");
+            error = "Le flux communautaire n'a pas pu être chargé.";
+        }
+    }
+
+    private async Task RemovePhotoAsync(int id)
+    {
+        try
+        {
+            error = null;
+            await Client.DeletePhotoAsync(id);
+            meals = await Client.GetCommunityFeedAsync();
+            notice = "La photo a été retirée du mur communautaire.";
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Modération de la photo {MealPlanId} impossible.", id);
+            error = "La photo n'a pas pu être retirée.";
+        }
+    }
+}

@@ -1,0 +1,260 @@
+@page "/admin/recipes"
+@attribute [Authorize(Roles = "Admin")]
+@inject NutriBatchClient Client
+@inject ILogger<AdminRecipes> Logger
+
+<PageTitle>Gestion des recettes — NutriBatch</PageTitle>
+<p class="eyebrow">Espace administrateur</p>
+<h1>Recettes & ingrédients</h1>
+
+@if (error is not null)
+{
+    <p class="alert alert-warning" role="alert">@error</p>
+}
+@if (notice is not null)
+{
+    <p class="alert alert-success" role="status">@notice</p>
+}
+
+<section class="panel admin-section">
+    <h2>Créer un ingrédient</h2>
+    <div class="form-grid">
+        <div class="form-field">
+            <label for="ingredient-name">Nom</label>
+            <input id="ingredient-name" class="form-control" @bind="ingredientName" />
+        </div>
+        <div class="form-field">
+            <label for="ingredient-category">Catégorie</label>
+            <select id="ingredient-category" class="form-select" @bind="ingredientCategory">
+                <option>Légumes</option>
+                <option>Protéines</option>
+                <option>Féculents</option>
+                <option>Épicerie &amp; Produits laitiers</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="ingredient-unit">Unité</label>
+            <select id="ingredient-unit" class="form-select" @bind="ingredientUnit">
+                <option>g</option>
+                <option>ml</option>
+                <option>pièce(s)</option>
+            </select>
+        </div>
+        <button class="btn btn-primary" @onclick="CreateIngredientAsync">Ajouter l'ingrédient</button>
+    </div>
+</section>
+
+<section class="panel admin-section">
+    <h2>Créer une recette</h2>
+    <div class="form-grid">
+        <div class="form-field">
+            <label for="recipe-name">Nom</label>
+            <input id="recipe-name" class="form-control" @bind="recipeName" />
+        </div>
+        <div class="form-field">
+            <label for="recipe-category">Catégorie</label>
+            <select id="recipe-category" class="form-select" @bind="recipeCategory">
+                <option>Équilibré</option>
+                <option>Protéiné</option>
+                <option>Végétarien</option>
+                <option>Express</option>
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="recipe-time">Préparation (min)</label>
+            <input id="recipe-time" class="form-control" type="number" min="1" @bind="prepTime" />
+        </div>
+        <div class="form-field">
+            <label for="recipe-calories">Calories (kcal)</label>
+            <input id="recipe-calories" class="form-control" type="number" min="0" @bind="calories" />
+        </div>
+        <div class="form-field">
+            <label for="recipe-proteins">Protéines (g)</label>
+            <input id="recipe-proteins" class="form-control" type="number" min="0" @bind="proteins" />
+        </div>
+        <div class="form-field">
+            <label for="recipe-carbs">Glucides (g)</label>
+            <input id="recipe-carbs" class="form-control" type="number" min="0" @bind="carbs" />
+        </div>
+        <div class="form-field">
+            <label for="recipe-fats">Lipides (g)</label>
+            <input id="recipe-fats" class="form-control" type="number" min="0" @bind="fats" />
+        </div>
+        <div class="form-field">
+            <label for="recipe-image">Image de référence (URL, facultative)</label>
+            <input id="recipe-image" class="form-control" @bind="referenceImageUrl" />
+        </div>
+    </div>
+    <div class="form-field mt-3">
+        <label for="recipe-description">Description</label>
+        <textarea id="recipe-description" class="form-control" rows="2" @bind="description"></textarea>
+    </div>
+
+    <div class="form-grid mt-3">
+        <div class="form-field">
+            <label for="recipe-ingredient">Ingrédient</label>
+            <select id="recipe-ingredient" class="form-select" @bind="selectedIngredientId">
+                <option value="">Choisir un ingrédient</option>
+                @foreach (var ingredient in ingredients)
+                {
+                    <option value="@ingredient.Id">@ingredient.Name (@ingredient.Unit)</option>
+                }
+            </select>
+        </div>
+        <div class="form-field">
+            <label for="ingredient-quantity">Quantité</label>
+            <input id="ingredient-quantity" class="form-control" type="number" min="0.01" step="0.01" @bind="quantity" />
+        </div>
+        <button class="btn btn-outline-success" @onclick="AddRecipeIngredient">Ajouter à la recette</button>
+    </div>
+    @if (recipeIngredients.Count > 0)
+    {
+        <div class="my-2">
+            @foreach (var item in recipeIngredients)
+            {
+                var selectedIngredient = ingredients.Single(ingredient => ingredient.Id == item.IngredientId);
+                <span class="ingredient-chip">
+                    @selectedIngredient.Name — @item.Quantity @selectedIngredient.Unit
+                    <button aria-label="Retirer @selectedIngredient.Name" @onclick="() => RemoveRecipeIngredient(item.IngredientId)">×</button>
+                </span>
+            }
+        </div>
+    }
+    <button class="btn btn-primary mt-2" @onclick="CreateRecipeAsync">Enregistrer la recette</button>
+</section>
+
+<section class="panel">
+    <h2>Recettes existantes</h2>
+    @if (recipes.Count == 0)
+    {
+        <p>Chargement…</p>
+    }
+    else
+    {
+        <div class="admin-list">
+            @foreach (var recipe in recipes.OrderBy(recipe => recipe.Name))
+            {
+                <div class="admin-list-item" @key="recipe.Id">
+                    <span><strong>@recipe.Name</strong><span class="muted ms-2">@recipe.Category · @recipe.Calories kcal</span></span>
+                    <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteRecipeAsync(recipe.Id)">Supprimer</button>
+                </div>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<RecipeDto> recipes = [];
+    private List<IngredientDto> ingredients = [];
+    private readonly List<CreateRecipeIngredientRequest> recipeIngredients = [];
+    private string ingredientName = "";
+    private string ingredientCategory = "Légumes";
+    private string ingredientUnit = "g";
+    private string recipeName = "";
+    private string recipeCategory = "Équilibré";
+    private string description = "";
+    private string referenceImageUrl = "";
+    private int prepTime = 20;
+    private int calories = 400;
+    private int proteins = 25;
+    private int carbs = 45;
+    private int fats = 15;
+    private int? selectedIngredientId;
+    private double quantity = 100;
+    private string? error;
+    private string? notice;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            recipes = await Client.GetRecipesAsync(null, null);
+            ingredients = await Client.GetIngredientsAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Chargement de l'administration impossible.");
+            error = "Les données d'administration ne sont pas disponibles. Vérifiez vos droits et réessayez.";
+        }
+    }
+
+    private async Task CreateIngredientAsync()
+    {
+        try
+        {
+            error = null;
+            await Client.AddIngredientAsync(new CreateIngredientRequest(ingredientName, ingredientCategory, ingredientUnit));
+            ingredientName = "";
+            ingredients = await Client.GetIngredientsAsync();
+            notice = "L'ingrédient a été créé.";
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Création d'ingrédient impossible.");
+            error = "L'ingrédient n'a pas pu être créé. Vérifiez qu'il n'existe pas déjà.";
+        }
+    }
+
+    private void AddRecipeIngredient()
+    {
+        error = null;
+        if (selectedIngredientId is null || quantity <= 0 ||
+            recipeIngredients.Any(item => item.IngredientId == selectedIngredientId.Value))
+        {
+            error = "Choisissez un ingrédient disponible, une quantité positive et unique.";
+            return;
+        }
+        recipeIngredients.Add(new CreateRecipeIngredientRequest(selectedIngredientId.Value, quantity));
+        selectedIngredientId = null;
+        quantity = 100;
+    }
+
+    private void RemoveRecipeIngredient(int id) =>
+        recipeIngredients.RemoveAll(item => item.IngredientId == id);
+
+    private async Task CreateRecipeAsync()
+    {
+        try
+        {
+            error = null;
+            if (string.IsNullOrWhiteSpace(recipeName) || recipeIngredients.Count == 0)
+            {
+                error = "Renseignez le nom de la recette et ajoutez au moins un ingrédient.";
+                return;
+            }
+            await Client.AddRecipeAsync(new CreateRecipeRequest(
+                recipeName, description, recipeCategory, prepTime, calories, proteins, carbs, fats,
+                referenceImageUrl, recipeIngredients.ToList()));
+            recipeName = "";
+            description = "";
+            recipeIngredients.Clear();
+            recipes = await Client.GetRecipesAsync(null, null);
+            notice = "La recette a été créée.";
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Création de recette impossible.");
+            error = "La recette n'a pas pu être créée. Vérifiez les champs et les ingrédients.";
+        }
+    }
+
+    private async Task DeleteRecipeAsync(int id)
+    {
+        try
+        {
+            error = null;
+            await Client.DeleteRecipeAsync(id);
+            recipes = await Client.GetRecipesAsync(null, null);
+            notice = "La recette a été supprimée.";
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Suppression de recette {RecipeId} impossible.", id);
+            error = exception.StatusCode == System.Net.HttpStatusCode.Conflict
+                ? "Cette recette ne peut pas être supprimée car elle figure déjà dans un planning."
+                : "La recette n'a pas pu être supprimée.";
+        }
+    }
+}

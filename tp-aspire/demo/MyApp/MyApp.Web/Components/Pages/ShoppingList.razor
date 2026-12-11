@@ -1,0 +1,72 @@
+@page "/shopping-list"
+@attribute [Authorize]
+@inject NutriBatchClient Client
+@inject ILogger<ShoppingList> Logger
+
+<PageTitle>Ma liste de courses — NutriBatch</PageTitle>
+<p class="eyebrow">Prêt pour le marché</p>
+<h1>Ma liste de courses</h1>
+<p class="muted">Les quantités sont regroupées automatiquement à partir de vos repas planifiés et non cuisinés.</p>
+
+@if (error is not null)
+{
+    <p class="alert alert-warning" role="alert">@error</p>
+}
+else if (items is null)
+{
+    <p>Calcul de votre liste…</p>
+}
+else if (items.Count == 0)
+{
+    <div class="panel">
+        <h2>Tout est en ordre</h2>
+        <p class="mb-0">Aucun ingrédient à acheter. Ajoutez des repas à votre planning pour générer la liste.</p>
+    </div>
+}
+else
+{
+    <p class="muted">@items.Count ingrédient(s) à prévoir</p>
+    @foreach (var category in items.GroupBy(item => item.Category).OrderBy(group => group.Key))
+    {
+        <section class="shopping-category">
+            <h2>@category.Key</h2>
+            @foreach (var item in category.OrderBy(item => item.Name))
+            {
+                var key = $"{item.Category}|{item.Name}|{item.Unit}";
+                var isChecked = checkedItems.Contains(key);
+                <label class="shopping-item @(isChecked ? "checked" : "")">
+                    <input type="checkbox" checked="@isChecked" @onchange="args => Toggle(key, args.Value)" />
+                    <span>@item.Name</span>
+                    <strong class="ms-auto">@item.Quantity.ToString("0.##") @item.Unit</strong>
+                </label>
+            }
+        </section>
+    }
+}
+
+@code {
+    private List<ShoppingListItemDto>? items;
+    private readonly HashSet<string> checkedItems = new(StringComparer.Ordinal);
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            items = await Client.GetShoppingListAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Chargement de la liste de courses impossible.");
+            error = "La liste de courses n'a pas pu être calculée. Réessayez.";
+        }
+    }
+
+    private void Toggle(string key, object? value)
+    {
+        if (value is true)
+            checkedItems.Add(key);
+        else
+            checkedItems.Remove(key);
+    }
+}

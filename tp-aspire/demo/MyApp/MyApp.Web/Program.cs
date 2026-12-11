@@ -12,16 +12,20 @@ using MyApp.Web.Components;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddProblemDetails();
-builder.Services.AddRazorComponents();
+builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddScoped<IValidator<CreateTodoRequest>, CreateTodoValidator>();
 builder.Services.AddHttpClient<TodoClient>(client =>
     client.BaseAddress = new Uri("https+http://apiservice"));
+builder.Services.AddHttpClient<NutriBatchClient>(client =>
+    client.BaseAddress = new Uri(
+        builder.Configuration["Api:BaseUrl"] ?? "https+http://apiservice"));
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("TodoUser", policy => policy.RequireAuthenticatedUser().RequireRole("user"))
-    .AddPolicy("TodoAdmin", policy => policy.RequireAuthenticatedUser().RequireRole("admin"));
+    .AddPolicy("TodoUser", policy => policy.RequireAuthenticatedUser().RequireRole("User"))
+    .AddPolicy("TodoAdmin", policy => policy.RequireAuthenticatedUser().RequireRole("Admin"))
+    .AddPolicy("NutriBatchAdmin", policy => policy.RequireAuthenticatedUser().RequireRole("Admin"));
 
 builder.Services.AddAuthentication(options =>
 {
@@ -41,8 +45,7 @@ builder.Services.AddAuthentication(options =>
         ?? throw new InvalidOperationException("Authority absente.");
     options.ClientId = builder.Configuration["Authentication:ClientId"]
         ?? throw new InvalidOperationException("ClientId absent.");
-    options.ClientSecret = builder.Configuration["Authentication:ClientSecret"]
-        ?? throw new InvalidOperationException("ClientSecret absent.");
+    options.ClientSecret = builder.Configuration["Authentication:ClientSecret"];
     options.RequireHttpsMetadata = !builder.Environment.IsDevelopment();
     options.ResponseType = "code";
     options.UsePkce = true;
@@ -52,11 +55,21 @@ builder.Services.AddAuthentication(options =>
     options.SignedOutCallbackPath = "/signout-callback-oidc";
     options.Scope.Clear();
     options.Scope.Add("openid");
-    options.Scope.Add("todo-api");
+    options.Scope.Add("nutribatch-api");
     options.TokenValidationParameters = new TokenValidationParameters
     {
         NameClaimType = "preferred_username",
         RoleClaimType = "role"
+    };
+    options.Events.OnTokenValidated = context =>
+    {
+        var accessToken = context.TokenEndpointResponse?.AccessToken;
+        if (string.IsNullOrWhiteSpace(accessToken))
+            throw new InvalidOperationException("Jeton d'accès absent de la réponse OIDC.");
+        if (context.Principal?.Identity is not System.Security.Claims.ClaimsIdentity identity)
+            throw new InvalidOperationException("Identité OIDC absente.");
+        identity.AddClaim(new System.Security.Claims.Claim("nutribatch_access_token", accessToken));
+        return Task.CompletedTask;
     };
     options.Events.OnTicketReceived = context =>
     {
@@ -83,6 +96,10 @@ app.MapStaticAssets();
 app.MapGet("/login", () => Results.Challenge(
     new AuthenticationProperties { RedirectUri = "/todos/create" },
     ["oidc"])).AllowAnonymous();
-app.MapRazorComponents<App>();
+app.MapGet("/signout", () => Results.SignOut(
+    new AuthenticationProperties { RedirectUri = "/" },
+    [CookieAuthenticationDefaults.AuthenticationScheme, "oidc"]))
+    .RequireAuthorization();
+app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 app.MapDefaultEndpoints();
 app.Run();

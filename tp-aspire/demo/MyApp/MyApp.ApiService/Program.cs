@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using MyApp.ApiService;
 using MyApp.Contracts;
 using MyApp.Persistence;
 
@@ -11,8 +12,8 @@ builder.Services.AddProblemDetails();
 
 builder.Services.AddDbContext<TodoDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("todos")
-        ?? throw new InvalidOperationException("Connexion 'todos' absente.")));
+        builder.Configuration.GetConnectionString("nutribatch")
+        ?? throw new InvalidOperationException("Connexion 'nutribatch' absente.")));
 builder.Services.AddScoped<IValidator<CreateTodoRequest>, CreateTodoValidator>();
 
 builder.Services
@@ -28,21 +29,22 @@ builder.Services
         options.TokenValidationParameters = new TokenValidationParameters
         {
             NameClaimType = "preferred_username",
-            RoleClaimType = "role"
+            RoleClaimType = "role",
+            ValidateAudience = true
         };
     });
 
 builder.Services.AddAuthorizationBuilder()
-    .AddPolicy("TodoUser", policy => policy.RequireAuthenticatedUser().RequireRole("user"))
-    .AddPolicy("TodoAdmin", policy => policy.RequireAuthenticatedUser().RequireRole("admin"));
+    .AddPolicy("TodoUser", policy => policy.RequireAuthenticatedUser().RequireRole("User"))
+    .AddPolicy("TodoAdmin", policy => policy.RequireAuthenticatedUser().RequireRole("Admin"))
+    .AddPolicy("NutriBatchAdmin", policy => policy.RequireAuthenticatedUser().RequireRole("Admin"));
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+await using (var scope = app.Services.CreateAsyncScope())
 {
-    await using var scope = app.Services.CreateAsyncScope();
     var db = scope.ServiceProvider.GetRequiredService<TodoDbContext>();
-    await db.Database.EnsureCreatedAsync();
+    await DbInitializer.InitializeAsync(db);
 }
 
 app.UseExceptionHandler(new ExceptionHandlerOptions
@@ -54,6 +56,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 
 app.UseAuthentication();
 app.UseAuthorization();
+app.MapNutriBatchEndpoints();
 
 app.Use(async (context, next) =>
 {

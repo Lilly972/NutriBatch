@@ -1,0 +1,13 @@
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\bin\Release\net10.0\MyApp.ServiceDefaults.deps.json
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\bin\Release\net10.0\MyApp.ServiceDefaults.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\bin\Release\net10.0\MyApp.ServiceDefaults.pdb
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\MyApp.ServiceDefaults.csproj.AssemblyReference.cache
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\MyApp.ServiceDefaults.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\MyApp.ServiceDefaults.AssemblyInfoInputs.cache
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\MyApp.ServiceDefaults.AssemblyInfo.cs
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\MyApp.ServiceDefaults.csproj.CoreCompileInputs.cache
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\MyApp.ServiceDefaults.sourcelink.json
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\MyApp.ServiceDefaults.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\refint\MyApp.ServiceDefaults.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\MyApp.ServiceDefaults.pdb
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.ServiceDefaults\obj\Release\net10.0\ref\MyApp.ServiceDefaults.dll

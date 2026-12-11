@@ -1,0 +1,13 @@
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\bin\Release\net10.0\MyApp.Contracts.deps.json
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\bin\Release\net10.0\MyApp.Contracts.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\bin\Release\net10.0\MyApp.Contracts.pdb
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\MyApp.Contracts.csproj.AssemblyReference.cache
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\MyApp.Contracts.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\MyApp.Contracts.AssemblyInfoInputs.cache
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\MyApp.Contracts.AssemblyInfo.cs
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\MyApp.Contracts.csproj.CoreCompileInputs.cache
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\MyApp.Contracts.sourcelink.json
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\MyApp.Contracts.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\refint\MyApp.Contracts.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\MyApp.Contracts.pdb
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Contracts\obj\Release\net10.0\ref\MyApp.Contracts.dll

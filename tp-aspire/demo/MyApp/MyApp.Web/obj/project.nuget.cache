@@ -1,0 +1,55 @@
+{
+  "version": 2,
+  "dgSpecHash": "tpzXUPWEnh4=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\aurel\\Documents\\GitHub\\NutriBatch\\tp-aspire\\demo\\MyApp\\MyApp.Web\\MyApp.Web.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\aurel\\.nuget\\packages\\fluentvalidation\\12.2.0\\fluentvalidation.12.2.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.12\\microsoft.aspnetcore.app.internal.assets.10.0.12.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.aspnetcore.authentication.openidconnect\\10.0.16\\microsoft.aspnetcore.authentication.openidconnect.10.0.16.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.bcl.cryptography\\10.0.2\\microsoft.bcl.cryptography.10.0.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.ambientmetadata.application\\10.10.0\\microsoft.extensions.ambientmetadata.application.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.compliance.abstractions\\10.10.0\\microsoft.extensions.compliance.abstractions.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.dependencyinjection.autoactivation\\10.10.0\\microsoft.extensions.dependencyinjection.autoactivation.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.diagnostics.exceptionsummarization\\10.10.0\\microsoft.extensions.diagnostics.exceptionsummarization.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.http.diagnostics\\10.10.0\\microsoft.extensions.http.diagnostics.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.http.resilience\\10.10.0\\microsoft.extensions.http.resilience.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.resilience\\10.10.0\\microsoft.extensions.resilience.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.servicediscovery\\10.10.0\\microsoft.extensions.servicediscovery.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.servicediscovery.abstractions\\10.10.0\\microsoft.extensions.servicediscovery.abstractions.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.telemetry\\10.10.0\\microsoft.extensions.telemetry.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.telemetry.abstractions\\10.10.0\\microsoft.extensions.telemetry.abstractions.10.10.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.identitymodel.abstractions\\8.19.2\\microsoft.identitymodel.abstractions.8.19.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.identitymodel.jsonwebtokens\\8.19.2\\microsoft.identitymodel.jsonwebtokens.8.19.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.identitymodel.logging\\8.19.2\\microsoft.identitymodel.logging.8.19.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.identitymodel.protocols\\8.19.2\\microsoft.identitymodel.protocols.8.19.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.identitymodel.protocols.openidconnect\\8.19.2\\microsoft.identitymodel.protocols.openidconnect.8.19.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.identitymodel.tokens\\8.19.2\\microsoft.identitymodel.tokens.8.19.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\opentelemetry\\1.17.0\\opentelemetry.1.17.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\opentelemetry.api\\1.17.0\\opentelemetry.api.1.17.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\opentelemetry.api.providerbuilderextensions\\1.17.0\\opentelemetry.api.providerbuilderextensions.1.17.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\opentelemetry.exporter.opentelemetryprotocol\\1.17.0\\opentelemetry.exporter.opentelemetryprotocol.1.17.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\opentelemetry.extensions.hosting\\1.17.0\\opentelemetry.extensions.hosting.1.17.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\opentelemetry.instrumentation.aspnetcore\\1.17.0\\opentelemetry.instrumentation.aspnetcore.1.17.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\opentelemetry.instrumentation.http\\1.17.0\\opentelemetry.instrumentation.http.1.17.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\opentelemetry.instrumentation.runtime\\1.17.0\\opentelemetry.instrumentation.runtime.1.17.0.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\polly.core\\8.4.2\\polly.core.8.4.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\polly.extensions\\8.4.2\\polly.extensions.8.4.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\polly.ratelimiting\\8.4.2\\polly.ratelimiting.8.4.2.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\system.identitymodel.tokens.jwt\\8.19.2\\system.identitymodel.tokens.jwt.8.19.2.nupkg.sha512"
+  ],
+  "logs": [
+    {
+      "code": "NU1903",
+      "level": "Warning",
+      "message": "Le package 'Microsoft.Bcl.Cryptography' 10.0.2 présente une vulnérabilité de gravité élevé(e) connue, https://github.com/advisories/GHSA-jhxf-6qff-p2jg.",
+      "projectPath": "C:\\Users\\aurel\\Documents\\GitHub\\NutriBatch\\tp-aspire\\demo\\MyApp\\MyApp.Web\\MyApp.Web.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\aurel\\Documents\\GitHub\\NutriBatch\\tp-aspire\\demo\\MyApp\\MyApp.Web\\MyApp.Web.csproj",
+      "libraryId": "Microsoft.Bcl.Cryptography",
+      "targetGraphs": [
+        "net10.0"
+      ]
+    }
+  ]
+}

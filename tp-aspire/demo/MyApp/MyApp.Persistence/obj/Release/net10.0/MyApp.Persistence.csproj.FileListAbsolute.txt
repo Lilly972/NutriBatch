@@ -1,0 +1,13 @@
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\bin\Release\net10.0\MyApp.Persistence.deps.json
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\bin\Release\net10.0\MyApp.Persistence.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\bin\Release\net10.0\MyApp.Persistence.pdb
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\MyApp.Persistence.csproj.AssemblyReference.cache
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\MyApp.Persistence.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\MyApp.Persistence.AssemblyInfoInputs.cache
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\MyApp.Persistence.AssemblyInfo.cs
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\MyApp.Persistence.csproj.CoreCompileInputs.cache
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\MyApp.Persistence.sourcelink.json
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\MyApp.Persistence.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\refint\MyApp.Persistence.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\MyApp.Persistence.pdb
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Persistence\obj\Release\net10.0\ref\MyApp.Persistence.dll

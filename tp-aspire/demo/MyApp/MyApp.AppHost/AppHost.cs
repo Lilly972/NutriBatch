@@ -2,7 +2,7 @@ var builder = DistributedApplication.CreateBuilder(args);
 
 var database = builder.AddSqlServer("sql")
     .WithDataVolume()
-    .AddDatabase("todos");
+    .AddDatabase("nutribatch");
 
 var keycloak = builder.AddKeycloak("keycloak", 8090)
     .WithDataVolume()

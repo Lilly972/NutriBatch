@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "dgSpecHash": "MPtkFFHftbw=",
+  "success": true,
+  "projectFilePath": "C:\\Users\\aurel\\Documents\\GitHub\\NutriBatch\\tp-aspire\\demo\\MyApp\\MyApp.Contracts\\MyApp.Contracts.csproj",
+  "expectedPackageFiles": [
+    "C:\\Users\\aurel\\.nuget\\packages\\fluentvalidation\\12.2.0\\fluentvalidation.12.2.0.nupkg.sha512"
+  ],
+  "logs": []
+}

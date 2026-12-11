@@ -1,0 +1,315 @@
+@page "/planner"
+@attribute [Authorize]
+@inject NutriBatchClient Client
+@inject ILogger<Planner> Logger
+
+<PageTitle>Mon planning — NutriBatch</PageTitle>
+<p class="eyebrow">Mon espace</p>
+<h1>Mon planning & journal photo</h1>
+<p class="muted">Planifiez vos repas, suivez vos apports et gardez une trace de vos assiettes.</p>
+
+@if (error is not null)
+{
+    <p class="alert alert-warning" role="alert">@error</p>
+}
+@if (notice is not null)
+{
+    <p class="alert alert-success" role="status">@notice</p>
+}
+
+<div class="planner-layout">
+    <aside>
+        <section class="panel admin-section">
+            <h2>Ajouter un repas</h2>
+            @if (recipes.Count == 0)
+            {
+                <p>Les recettes sont en cours de chargement…</p>
+            }
+            else
+            {
+                <div class="form-field mb-3">
+                    <label for="recipe">Recette</label>
+                    <select id="recipe" class="form-select" @bind="recipeId">
+                        @foreach (var recipe in recipes)
+                        {
+                            <option value="@recipe.Id">@recipe.Name (@recipe.Calories kcal)</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label for="plan-date">Date</label>
+                        <InputDate id="plan-date" class="form-control" @bind-Value="planDate" />
+                    </div>
+                    <div class="form-field">
+                        <label for="meal-type">Moment</label>
+                        <select id="meal-type" class="form-select" @bind="mealType">
+                            <option>Déjeuner</option>
+                            <option>Dîner</option>
+                            <option>Collation</option>
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary mt-3" @onclick="AddPlanAsync">Ajouter au planning</button>
+            }
+        </section>
+
+        <section class="panel">
+            <h2>Mes objectifs du jour</h2>
+            <div class="form-grid">
+                <div class="form-field">
+                    <label for="calorie-goal">Calories (kcal)</label>
+                    <InputNumber id="calorie-goal" class="form-control" min="1" @bind-Value="calorieGoal" />
+                </div>
+                <div class="form-field">
+                    <label for="protein-goal">Protéines (g)</label>
+                    <InputNumber id="protein-goal" class="form-control" min="1" @bind-Value="proteinGoal" />
+                </div>
+            </div>
+            <p class="mt-3 mb-1">Calories · @TodayCalories / @calorieGoal kcal</p>
+            <div class="progress-track" role="progressbar" aria-label="Objectif calories"
+                 aria-valuenow="@TodayCalories" aria-valuemin="0" aria-valuemax="@calorieGoal">
+                <div class="progress-value" style="width: @($"{CaloriesProgress}%")"></div>
+            </div>
+            <p class="mb-1">Protéines · @TodayProteins / @proteinGoal g</p>
+            <div class="progress-track" role="progressbar" aria-label="Objectif protéines"
+                 aria-valuenow="@TodayProteins" aria-valuemin="0" aria-valuemax="@proteinGoal">
+                <div class="progress-value protein" style="width: @($"{ProteinsProgress}%")"></div>
+            </div>
+        </section>
+    </aside>
+
+    <section>
+        <h2>Cette semaine</h2>
+        @if (loading)
+        {
+            <p>Chargement de votre planning…</p>
+        }
+        else if (plans.Count == 0)
+        {
+            <div class="panel">
+                <p class="mb-0">Votre planning est vide. Choisissez une recette pour commencer.</p>
+            </div>
+        }
+        else
+        {
+            @foreach (var day in plans.GroupBy(plan => plan.Date).OrderBy(group => group.Key))
+            {
+                <div class="meal-day">
+                    <h3>@day.Key.ToDateTime(TimeOnly.MinValue).ToString("dddd d MMMM")</h3>
+                    @foreach (var meal in day.OrderBy(plan => plan.MealType))
+                    {
+                        <article class="meal-card" @key="meal.Id">
+                            <img src="@meal.RecipeImageUrl" alt="@meal.RecipeName" />
+                            <div>
+                                <span class="category-pill">@meal.MealType</span>
+                                <h3>@meal.RecipeName</h3>
+                                <p class="muted mb-1">@meal.Calories kcal · @meal.Proteins g de protéines</p>
+                                @if (meal.IsCompleted)
+                                {
+                                    <p class="mb-0"><span class="text-success">✓ Cuisiné</span>
+                                        @if (meal.Rating is int rating)
+                                        {
+                                            <span class="stars ms-2">@(new string('★', rating) + new string('☆', 5 - rating))</span>
+                                        }
+                                    </p>
+                                    @if (meal.UserPhotoBase64 is not null)
+                                    {
+                                        <img class="photo-preview" src="@meal.UserPhotoBase64" alt="Votre plat cuisiné" />
+                                    }
+                                }
+                                else
+                                {
+                                    <div class="meal-actions">
+                                        <button class="btn btn-sm btn-primary" @onclick="() => StartCompletion(meal.Id)">
+                                            J'ai cuisiné ce plat !
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => DeletePlanAsync(meal.Id)">
+                                            Retirer
+                                        </button>
+                                    </div>
+                                }
+                            </div>
+                            @if (completingPlanId == meal.Id)
+                            {
+                                <div class="complete-panel">
+                                    <h4>Partager votre assiette</h4>
+                                    <label class="form-label" for="meal-photo">Photo (2 Mo maximum)</label>
+                                    <InputFile id="meal-photo" accept="image/*" OnChange="OnPhotoSelectedAsync" />
+                                    @if (photoError is not null)
+                                    {
+                                        <p class="text-danger mt-2" role="alert">@photoError</p>
+                                    }
+                                    @if (photoPreview is not null)
+                                    {
+                                        <img class="photo-preview" src="@photoPreview" alt="Aperçu de votre photo" />
+                                    }
+                                    <div class="mt-3">
+                                        <span class="me-2">Votre note</span>
+                                        @for (var star = 1; star <= 5; star++)
+                                        {
+                                            var selectedStar = star;
+                                            <button type="button" class="btn btn-sm @(rating >= selectedStar ? "btn-warning" : "btn-outline-warning")"
+                                                    aria-label="@selectedStar étoile(s)" @onclick="() => rating = selectedStar">★</button>
+                                        }
+                                    </div>
+                                    <div class="meal-actions">
+                                        <button class="btn btn-primary btn-sm" disabled="@(photoPreview is null)"
+                                                @onclick="() => CompletePlanAsync(meal.Id)">
+                                            Enregistrer le plat
+                                        </button>
+                                        <button class="btn btn-outline-secondary btn-sm" @onclick="CancelCompletion">Annuler</button>
+                                    </div>
+                                </div>
+                            }
+                        </article>
+                    }
+                </div>
+            }
+        }
+    </section>
+</div>
+
+@code {
+    private List<RecipeDto> recipes = [];
+    private List<MealPlanDto> plans = [];
+    private int? recipeId;
+    private DateOnly planDate = DateOnly.FromDateTime(DateTime.Today);
+    private string mealType = "Déjeuner";
+    private int calorieGoal = 1500;
+    private int proteinGoal = 100;
+    private int? completingPlanId;
+    private string? photoPreview;
+    private string? photoError;
+    private int rating = 5;
+    private string? error;
+    private string? notice;
+    private bool loading = true;
+
+    private int TodayCalories => plans.Where(plan => plan.Date == DateOnly.FromDateTime(DateTime.Today))
+        .Sum(plan => plan.Calories);
+    private int TodayProteins => plans.Where(plan => plan.Date == DateOnly.FromDateTime(DateTime.Today))
+        .Sum(plan => plan.Proteins);
+    private int CaloriesProgress => Progress(TodayCalories, calorieGoal);
+    private int ProteinsProgress => Progress(TodayProteins, proteinGoal);
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            recipes = await Client.GetRecipesAsync(null, null);
+            recipeId = recipes.FirstOrDefault()?.Id;
+            plans = await Client.GetMealPlansAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Chargement du planning impossible.");
+            error = "Le planning n'a pas pu être chargé. Vérifiez la connexion puis réessayez.";
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private async Task AddPlanAsync()
+    {
+        if (recipeId is null)
+        {
+            error = "Aucune recette n'est disponible.";
+            return;
+        }
+        try
+        {
+            error = null;
+            await Client.AddMealPlanAsync(new CreateMealPlanRequest(recipeId.Value, planDate, mealType));
+            plans = await Client.GetMealPlansAsync();
+            notice = "Le repas a été ajouté à votre planning.";
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Ajout d'un repas impossible.");
+            error = "Le repas n'a pas pu être ajouté. Réessayez.";
+        }
+    }
+
+    private void StartCompletion(int id)
+    {
+        completingPlanId = id;
+        photoPreview = null;
+        photoError = null;
+        rating = 5;
+    }
+
+    private async Task OnPhotoSelectedAsync(InputFileChangeEventArgs args)
+    {
+        photoError = null;
+        var file = args.File;
+        if (!file.ContentType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+        {
+            photoError = "Sélectionnez un fichier image.";
+            photoPreview = null;
+            return;
+        }
+        try
+        {
+            await using var stream = file.OpenReadStream(2 * 1024 * 1024);
+            using var memory = new MemoryStream();
+            await stream.CopyToAsync(memory);
+            photoPreview = $"data:{file.ContentType};base64,{Convert.ToBase64String(memory.ToArray())}";
+        }
+        catch (IOException exception)
+        {
+            Logger.LogWarning(exception, "La photo sélectionnée dépasse la limite autorisée.");
+            photoError = "La photo dépasse 2 Mo. Choisissez une image plus légère.";
+            photoPreview = null;
+        }
+    }
+
+    private async Task CompletePlanAsync(int id)
+    {
+        if (photoPreview is null)
+        {
+            photoError = "Ajoutez une photo avant de valider.";
+            return;
+        }
+        try
+        {
+            error = null;
+            await Client.CompleteMealPlanAsync(id, new CompleteMealPlanRequest(photoPreview, rating));
+            plans = await Client.GetMealPlansAsync();
+            completingPlanId = null;
+            notice = "Votre plat est ajouté au journal photo.";
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Enregistrement de la photo du repas impossible.");
+            error = "La photo n'a pas pu être enregistrée. Vérifiez sa taille et réessayez.";
+        }
+    }
+
+    private async Task DeletePlanAsync(int id)
+    {
+        try
+        {
+            await Client.DeleteMealPlanAsync(id);
+            plans = await Client.GetMealPlansAsync();
+            notice = "Le repas a été retiré du planning.";
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Suppression du repas {MealPlanId} impossible.", id);
+            error = "Le repas n'a pas pu être supprimé.";
+        }
+    }
+
+    private void CancelCompletion()
+    {
+        completingPlanId = null;
+        photoPreview = null;
+        photoError = null;
+    }
+
+    private static int Progress(int value, int goal) =>
+        goal <= 0 ? 0 : Math.Clamp((int)Math.Round(value * 100d / goal), 0, 100);
+}

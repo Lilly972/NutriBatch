@@ -1,8 +1,7 @@
 @page "/logout"
 @using Microsoft.AspNetCore.Authorization
-@using Microsoft.AspNetCore.Authentication
-@using Microsoft.AspNetCore.Authentication.Cookies
 @attribute [Authorize]
+@inject NavigationManager Navigation
 
 <h1>Déconnexion</h1>
 <EditForm Model="form" OnSubmit="LogoutAsync" FormName="logout">
@@ -10,15 +9,11 @@
 </EditForm>
 
 @code {
-    [CascadingParameter]
-    private HttpContext HttpContext { get; set; } = default!;
-
     private readonly object form = new();
 
-    private async Task LogoutAsync()
+    private Task LogoutAsync()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        await HttpContext.SignOutAsync("oidc",
-            new AuthenticationProperties { RedirectUri = "/todos" });
+        Navigation.NavigateTo("/signout", forceLoad: true);
+        return Task.CompletedTask;
     }
 }

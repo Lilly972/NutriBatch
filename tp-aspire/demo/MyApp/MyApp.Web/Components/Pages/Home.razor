@@ -1,7 +1,153 @@
-﻿@page "/"
+@page "/"
+@inject NutriBatchClient Client
+@inject ILogger<Home> Logger
 
-<PageTitle>Home</PageTitle>
+<PageTitle>NutriBatch — bien manger, simplement</PageTitle>
 
-<h1>Hello, world!</h1>
+<section class="hero">
+    <div>
+        <p class="eyebrow">Votre semaine, à votre goût</p>
+        <h1>Bien manger, <span>sans improviser.</span></h1>
+        <p>Des recettes équilibrées, un planning clair et une liste de courses qui se prépare toute seule.</p>
+        <a class="btn btn-primary" href="/planner">Organiser ma semaine</a>
+    </div>
+    <div class="hero-mark" aria-hidden="true">🥑</div>
+</section>
 
-Welcome to your new app.
+<section class="section-block">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">À cuisiner cette semaine</p>
+            <h2>Le catalogue des recettes</h2>
+        </div>
+        <div class="search-controls">
+            <input class="form-control" aria-label="Rechercher une recette" placeholder="Nom ou catégorie"
+                   @bind="search" @bind:event="oninput" />
+            <input class="form-control calories-filter" type="number" min="1" aria-label="Calories maximales"
+                   placeholder="Kcal max" @bind="maxCalories" />
+            <button class="btn btn-primary" @onclick="SearchAsync">Filtrer</button>
+        </div>
+    </div>
+
+    @if (error is not null)
+    {
+        <p class="alert alert-warning" role="alert">@error</p>
+    }
+    else if (recipes is null)
+    {
+        <p>Chargement des recettes…</p>
+    }
+    else if (recipes.Count == 0)
+    {
+        <p>Aucune recette ne correspond à ces filtres.</p>
+    }
+    else
+    {
+        <div class="recipe-grid">
+            @foreach (var recipe in recipes)
+            {
+                <article class="recipe-card" @key="recipe.Id">
+                    <img class="recipe-image" src="@recipe.ReferenceImageUrl" alt="@recipe.Name" />
+                    <div class="recipe-content">
+                        <div class="recipe-card-meta">
+                            <span class="category-pill">@recipe.Category</span>
+                            <span>@recipe.PrepTimeMinutes min</span>
+                        </div>
+                        <h3>@recipe.Name</h3>
+                        <p class="muted">@recipe.Description</p>
+                        <div class="macro-row">
+                            <span><strong>@recipe.Calories</strong> kcal</span>
+                            <span><strong>@recipe.Proteins</strong> g P</span>
+                            <span><strong>@recipe.Carbs</strong> g G</span>
+                            <span><strong>@recipe.Fats</strong> g L</span>
+                        </div>
+                        <details>
+                            <summary>Ingrédients (@recipe.Ingredients.Count)</summary>
+                            <ul class="ingredient-list">
+                                @foreach (var ingredient in recipe.Ingredients)
+                                {
+                                    <li>@ingredient.Name <span>@ingredient.Quantity @ingredient.Unit</span></li>
+                                }
+                            </ul>
+                        </details>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<section class="section-block community-section">
+    <div class="section-heading">
+        <div>
+            <p class="eyebrow">À table ensemble</p>
+            <h2>Cuisiné par la communauté</h2>
+        </div>
+        <span class="muted">Les dernières assiettes partagées</span>
+    </div>
+    @if (feed is null)
+    {
+        <p>Chargement du journal photo…</p>
+    }
+    else if (feed.Count == 0)
+    {
+        <p class="muted">Les premières photos apparaîtront ici.</p>
+    }
+    else
+    {
+        <div class="community-grid">
+            @foreach (var meal in feed)
+            {
+                <article class="community-card" @key="meal.Id">
+                    <img src="@meal.Photo" alt="Plat cuisiné : @meal.RecipeName" />
+                    <div class="community-card-content">
+                        <div class="community-title">
+                            <h3>@meal.RecipeName</h3>
+                            <span class="stars" aria-label="Note : @(meal.Rating ?? 0) sur 5">
+                                @((meal.Rating is int rating) ? new string('★', rating) + new string('☆', 5 - rating) : "☆☆☆☆☆")
+                            </span>
+                        </div>
+                        <p class="muted">Par @meal.UserDisplayName · @meal.CompletedAt?.ToLocalTime().ToString("dd MMM")</p>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    private List<RecipeDto>? recipes;
+    private List<CommunityMealDto>? feed;
+    private string? search;
+    private int? maxCalories;
+    private string? error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            recipes = await Client.GetRecipesAsync(null, null);
+            feed = await Client.GetCommunityFeedAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Chargement du catalogue ou du journal photo impossible.");
+            error = "Le catalogue est momentanément indisponible. Réessayez dans quelques instants.";
+            feed ??= [];
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        try
+        {
+            error = null;
+            recipes = await Client.GetRecipesAsync(search, maxCalories);
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Recherche de recettes impossible.");
+            error = "La recherche a échoué. Vérifiez la disponibilité du service.";
+        }
+    }
+}

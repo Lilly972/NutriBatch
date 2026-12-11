@@ -1,0 +1,9 @@
+.done[b-ddxc47meag] {
+    color: gray;
+    text-decoration: line-through;
+}
+
+.actions[b-ddxc47meag],
+.done span[b-ddxc47meag] {
+    margin-left: 0.5rem;
+}
