@@ -67,6 +67,10 @@
                 </div>
             </div>
             <p class="mt-3 mb-1">Calories · @TodayCalories / @calorieGoal kcal</p>
+            @if (TodayCalorieSummary.ExceedsGoal)
+            {
+                <p class="text-warning" role="status">Objectif calorique dépassé.</p>
+            }
             <div class="progress-track" role="progressbar" aria-label="Objectif calories"
                  aria-valuenow="@TodayCalories" aria-valuemin="0" aria-valuemax="@calorieGoal">
                 <div class="progress-value" style="width: @($"{CaloriesProgress}%")"></div>
@@ -186,8 +190,11 @@
     private string? notice;
     private bool loading = true;
 
-    private int TodayCalories => plans.Where(plan => plan.Date == DateOnly.FromDateTime(DateTime.Today))
-        .Sum(plan => plan.Calories);
+    private CalorieSummary TodayCalorieSummary => MealPlanCalculations.CalculateCalorieSummary(
+        plans.Select(plan => new MealNutrition(plan.Date, plan.Calories)),
+        DateOnly.FromDateTime(DateTime.Today),
+        calorieGoal);
+    private int TodayCalories => TodayCalorieSummary.CaloriesConsumed;
     private int TodayProteins => plans.Where(plan => plan.Date == DateOnly.FromDateTime(DateTime.Today))
         .Sum(plan => plan.Proteins);
     private int CaloriesProgress => Progress(TodayCalories, calorieGoal);

@@ -9,12 +9,14 @@ using MyApp.Persistence;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.Services.AddProblemDetails();
+builder.Services.AddSignalR();
 
 builder.Services.AddDbContext<TodoDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("nutribatch")
         ?? throw new InvalidOperationException("Connexion 'nutribatch' absente.")));
 builder.Services.AddScoped<IValidator<CreateTodoRequest>, CreateTodoValidator>();
+builder.Services.AddHostedService<MealPlanCleanupWorker>();
 
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -57,6 +59,7 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapNutriBatchEndpoints();
+app.MapHub<CommunityHub>("/hubs/community").AllowAnonymous();
 
 app.Use(async (context, next) =>
 {

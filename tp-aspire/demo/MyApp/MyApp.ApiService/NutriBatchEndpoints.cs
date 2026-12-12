@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.SignalR;
 using MyApp.Contracts;
 using MyApp.Persistence;
 
@@ -102,7 +103,8 @@ public static class NutriBatchEndpoints
         }).RequireAuthorization();
 
         endpoints.MapPost("/api/mealplans/{id:int}/complete", async (
-            int id, CompleteMealPlanRequest request, ClaimsPrincipal user, TodoDbContext db, CancellationToken ct) =>
+            int id, CompleteMealPlanRequest request, ClaimsPrincipal user, TodoDbContext db,
+            IHubContext<CommunityHub> communityHub, CancellationToken ct) =>
         {
             var userId = GetUserId(user);
             if (userId is null)
@@ -128,6 +130,7 @@ public static class NutriBatchEndpoints
             meal.Rating = request.Rating;
             meal.CompletedAt = DateTime.UtcNow;
             await db.SaveChangesAsync(ct);
+            await communityHub.Clients.All.SendAsync("MealCompleted", ct);
             return Results.NoContent();
         }).RequireAuthorization();
 
@@ -153,19 +156,21 @@ public static class NutriBatchEndpoints
             if (userId is null)
                 return Results.Unauthorized();
             var plans = await db.MealPlans.AsNoTracking()
-                .Where(meal => meal.UserId == userId && !meal.IsCompleted)
+                .Where(meal => meal.UserId == userId)
                 .Include(meal => meal.Recipe)
                 .ThenInclude(recipe => recipe.RecipeIngredients)
                 .ThenInclude(link => link.Ingredient)
                 .ToListAsync(ct);
-            var items = plans
-                .SelectMany(meal => meal.Recipe.RecipeIngredients)
-                .GroupBy(link => new { link.IngredientId, link.Ingredient.Name, link.Ingredient.Category, link.Ingredient.Unit })
-                .Select(group => new ShoppingListItemDto(
-                    group.Key.Category, group.Key.Name, group.Key.Unit, group.Sum(link => link.Quantity)))
-                .OrderBy(item => item.Category)
-                .ThenBy(item => item.Name);
-            return Results.Ok(items);
+            var shoppingList = MealPlanCalculations.CalculateShoppingList(plans.Select(meal =>
+                new ShoppingListPlan(
+                    meal.IsCompleted,
+                    meal.Recipe.RecipeIngredients.Select(link => new ShoppingListIngredient(
+                        link.IngredientId,
+                        link.Ingredient.Category,
+                        link.Ingredient.Name,
+                        link.Ingredient.Unit,
+                        link.Quantity)).ToArray())));
+            return Results.Ok(shoppingList);
         }).RequireAuthorization();
 
         endpoints.MapGet("/api/ingredients", async (TodoDbContext db, CancellationToken ct) =>
@@ -267,13 +272,14 @@ public static class NutriBatchEndpoints
         }).RequireAuthorization("NutriBatchAdmin");
 
         endpoints.MapDelete("/api/admin/mealplans/{id:int}/photo", async (
-            int id, TodoDbContext db, CancellationToken ct) =>
+            int id, TodoDbContext db, IHubContext<CommunityHub> communityHub, CancellationToken ct) =>
         {
             var meal = await db.MealPlans.FindAsync([id], ct);
             if (meal is null)
                 return Results.NotFound();
             meal.UserPhotoBase64 = null;
             await db.SaveChangesAsync(ct);
+            await communityHub.Clients.All.SendAsync("FeedUpdated", ct);
             return Results.NoContent();
         }).RequireAuthorization("NutriBatchAdmin");
 

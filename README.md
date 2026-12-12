@@ -15,7 +15,11 @@ La solution se trouve dans `tp-aspire/demo/MyApp/MyApp.sln` et conserve l'archit
 - **MyApp.ServiceDefaults** : découverte de services, résilience, télémétrie et contrôles de santé.
 - **tp-aspire/keycloak** : realm NutriBatch et script de configuration des mots de passe de démonstration.
 
-La base `nutribatch` est créée automatiquement par EF Core au démarrage de l'API et alimentée lorsqu'elle ne contient pas encore de recettes. Le jeu initial comprend six recettes et trois publications photo de démonstration.
+La base `nutribatch` est mise à jour par les migrations EF Core au démarrage de l'API et alimentée lorsqu'elle ne contient pas encore de recettes. Le jeu initial comprend six recettes et trois publications photo de démonstration.
+
+Le journal communautaire utilise SignalR (`/hubs/community`) pour actualiser le mur photo en direct après un repas partagé ou une modération. Un worker supprime chaque jour les repas planifiés non cuisinés datant de plus de 30 jours. Les calculs de liste de courses et de bilan calorique disposent de tests paramétrés xUnit, compatibles avec le runner `dotnet test`/VSTest actuellement configuré.
+
+Une base conservée d'une ancienne version, créée avec `EnsureCreatedAsync`, n'a pas d'historique de migrations. Si son schéma correspond à `InitialCreate`, marquez cette migration comme appliquée avant le premier démarrage mis à jour (sinon EF tentera de recréer les tables). Pour une base neuve, la migration est appliquée automatiquement.
 
 ## Prérequis
 

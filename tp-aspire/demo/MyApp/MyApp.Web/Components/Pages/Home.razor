@@ -1,6 +1,8 @@
 @page "/"
+@implements IAsyncDisposable
 @inject NutriBatchClient Client
 @inject ILogger<Home> Logger
+@inject IConfiguration Configuration
 
 <PageTitle>NutriBatch — bien manger, simplement</PageTitle>
 
@@ -113,6 +115,10 @@
             }
         </div>
     }
+    @if (liveNotification is not null)
+    {
+        <p class="alert alert-info py-2 mt-3" role="status">@liveNotification</p>
+    }
 </section>
 
 @code {
@@ -121,6 +127,8 @@
     private string? search;
     private int? maxCalories;
     private string? error;
+    private string? liveNotification;
+    private HubConnection? communityConnection;
 
     protected override async Task OnInitializedAsync()
     {
@@ -128,6 +136,7 @@
         {
             recipes = await Client.GetRecipesAsync(null, null);
             feed = await Client.GetCommunityFeedAsync();
+            await ConnectToCommunityHubAsync();
         }
         catch (HttpRequestException exception)
         {
@@ -135,6 +144,50 @@
             error = "Le catalogue est momentanément indisponible. Réessayez dans quelques instants.";
             feed ??= [];
         }
+    }
+
+    private async Task ConnectToCommunityHubAsync()
+    {
+        var apiBaseUrl = Configuration["Api:BaseUrl"] ?? "https://localhost:7379";
+        var baseUri = new Uri(apiBaseUrl.TrimEnd('/') + "/", UriKind.Absolute);
+        var hubUri = new Uri(baseUri, "hubs/community");
+
+        communityConnection = new HubConnectionBuilder()
+            .WithUrl(hubUri)
+            .WithAutomaticReconnect()
+            .Build();
+        communityConnection.On("MealCompleted", () =>
+            RefreshFeedFromNotificationAsync("Une nouvelle assiette vient d’être partagée."));
+        communityConnection.On("FeedUpdated", () =>
+            RefreshFeedFromNotificationAsync("Le journal photo vient d’être mis à jour."));
+
+        try
+        {
+            await communityConnection.StartAsync();
+        }
+        catch (Exception exception) when (
+            exception is HttpRequestException or InvalidOperationException)
+        {
+            Logger.LogWarning(exception, "Connexion au journal communautaire temps réel impossible.");
+        }
+    }
+
+    private async Task RefreshFeedFromNotificationAsync(string notification)
+    {
+        await InvokeAsync(async () =>
+        {
+            try
+            {
+                feed = await Client.GetCommunityFeedAsync();
+                liveNotification = notification;
+            }
+            catch (HttpRequestException exception)
+            {
+                Logger.LogWarning(exception, "Actualisation du journal communautaire impossible.");
+            }
+
+            StateHasChanged();
+        });
     }
 
     private async Task SearchAsync()
@@ -149,5 +202,11 @@
             Logger.LogError(exception, "Recherche de recettes impossible.");
             error = "La recherche a échoué. Vérifiez la disponibilité du service.";
         }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (communityConnection is not null)
+            await communityConnection.DisposeAsync();
     }
 }

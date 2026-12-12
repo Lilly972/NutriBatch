@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MyApp.ApiService")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+dd72af793b9c192c4e64b14b7800cedf7217fe63")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ae1b1567a5f4fccab8df250e5d8270a14abf3c38")]
 [assembly: System.Reflection.AssemblyProductAttribute("MyApp.ApiService")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MyApp.ApiService")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

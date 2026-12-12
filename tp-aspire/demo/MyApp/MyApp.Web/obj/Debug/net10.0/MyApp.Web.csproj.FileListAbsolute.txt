@@ -122,3 +122,6 @@ C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Web\obj\De
 C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Web\obj\Debug\net10.0\MyApp.Web.genruntimeconfig.cache
 C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Web\obj\Debug\net10.0\ref\MyApp.Web.dll
 C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Web\obj\Debug\net10.0\compressed\dp6mymi5x9-{0}-3lnu0aq2ys-3lnu0aq2ys.gz
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Web\bin\Debug\net10.0\Microsoft.AspNetCore.Http.Connections.Client.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Web\bin\Debug\net10.0\Microsoft.AspNetCore.SignalR.Client.dll
+C:\Users\aurel\Documents\GitHub\NutriBatch\tp-aspire\demo\MyApp\MyApp.Web\bin\Debug\net10.0\Microsoft.AspNetCore.SignalR.Client.Core.dll

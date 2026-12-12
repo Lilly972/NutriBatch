@@ -1,12 +1,15 @@
 {
   "version": 2,
-  "dgSpecHash": "tpzXUPWEnh4=",
+  "dgSpecHash": "FMgVMUZVU4g=",
   "success": true,
   "projectFilePath": "C:\\Users\\aurel\\Documents\\GitHub\\NutriBatch\\tp-aspire\\demo\\MyApp\\MyApp.Web\\MyApp.Web.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\aurel\\.nuget\\packages\\fluentvalidation\\12.2.0\\fluentvalidation.12.2.0.nupkg.sha512",
     "C:\\Users\\aurel\\.nuget\\packages\\microsoft.aspnetcore.app.internal.assets\\10.0.12\\microsoft.aspnetcore.app.internal.assets.10.0.12.nupkg.sha512",
     "C:\\Users\\aurel\\.nuget\\packages\\microsoft.aspnetcore.authentication.openidconnect\\10.0.16\\microsoft.aspnetcore.authentication.openidconnect.10.0.16.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.aspnetcore.http.connections.client\\10.0.14\\microsoft.aspnetcore.http.connections.client.10.0.14.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.aspnetcore.signalr.client\\10.0.14\\microsoft.aspnetcore.signalr.client.10.0.14.nupkg.sha512",
+    "C:\\Users\\aurel\\.nuget\\packages\\microsoft.aspnetcore.signalr.client.core\\10.0.14\\microsoft.aspnetcore.signalr.client.core.10.0.14.nupkg.sha512",
     "C:\\Users\\aurel\\.nuget\\packages\\microsoft.bcl.cryptography\\10.0.2\\microsoft.bcl.cryptography.10.0.2.nupkg.sha512",
     "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.ambientmetadata.application\\10.10.0\\microsoft.extensions.ambientmetadata.application.10.10.0.nupkg.sha512",
     "C:\\Users\\aurel\\.nuget\\packages\\microsoft.extensions.compliance.abstractions\\10.10.0\\microsoft.extensions.compliance.abstractions.10.10.0.nupkg.sha512",

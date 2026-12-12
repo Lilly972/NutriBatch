@@ -7,7 +7,7 @@ public static class DbInitializer
 {
     public static async Task InitializeAsync(TodoDbContext db, CancellationToken cancellationToken = default)
     {
-        await db.Database.EnsureCreatedAsync(cancellationToken);
+        await db.Database.MigrateAsync(cancellationToken);
         if (await db.Recipes.AnyAsync(cancellationToken))
             return;
 
