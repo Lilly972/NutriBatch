@@ -8,10 +8,28 @@ public static class DbInitializer
     public static async Task InitializeAsync(TodoDbContext db, CancellationToken cancellationToken = default)
     {
         await db.Database.MigrateAsync(cancellationToken);
-        if (await db.Recipes.AnyAsync(cancellationToken))
-            return;
-
         var catalog = BuildCatalog();
+        if (await db.Recipes.AnyAsync(cancellationToken))
+        {
+            var demoOrigins = catalog.Recipes.ToDictionary(
+                recipe => recipe.Name,
+                recipe => recipe.OriginCountry,
+                StringComparer.OrdinalIgnoreCase);
+            var demoRecipeNames = demoOrigins.Keys.ToArray();
+            var existingDemoRecipes = await db.Recipes
+                .Where(recipe =>
+                    recipe.OriginCountry == "International" &&
+                    demoRecipeNames.Contains(recipe.Name))
+                .ToListAsync(cancellationToken);
+
+            foreach (var recipe in existingDemoRecipes)
+                recipe.OriginCountry = demoOrigins[recipe.Name];
+
+            if (existingDemoRecipes.Count > 0)
+                await db.SaveChangesAsync(cancellationToken);
+            return;
+        }
+
         db.Recipes.AddRange(catalog.Recipes);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -38,7 +56,7 @@ public static class DbInitializer
         }
 
         Recipe Make(
-            string name, string description, string category, int time, int calories,
+            string name, string description, string category, string originCountry, int time, int calories,
             int proteins, int carbs, int fats, string tint,
             params (string Name, string Category, string Unit, double Quantity)[] items)
         {
@@ -47,6 +65,7 @@ public static class DbInitializer
                 Name = name,
                 Description = description,
                 Category = category,
+                OriginCountry = originCountry,
                 PrepTimeMinutes = time,
                 Calories = calories,
                 Proteins = proteins,
@@ -65,17 +84,17 @@ public static class DbInitializer
 
         var recipes = new List<Recipe>
         {
-            Make("Curry de poulet au lait de coco", "Poulet tendre, lait de coco et riz parfumé au curry.", "Protéiné", 35, 560, 42, 58, 18, "#e9a43c",
+            Make("Curry de poulet au lait de coco", "Poulet tendre, lait de coco et riz parfumé au curry.", "Protéiné", "Inde", 35, 560, 42, 58, 18, "#e9a43c",
                 ("Poulet", "Protéines", "g", 150), ("Riz basmati", "Féculents", "g", 80), ("Lait de coco", "Épicerie & Produits laitiers", "ml", 100), ("Oignon", "Légumes", "pièce(s)", 0.5), ("Pâte de curry", "Épicerie & Produits laitiers", "g", 15)),
-            Make("Bowl saumon avocat et riz vinaigré", "Un bowl frais au saumon, avocat mûr et riz vinaigré.", "Équilibré", 30, 610, 35, 64, 24, "#e47e61",
+            Make("Bowl saumon avocat et riz vinaigré", "Un bowl frais au saumon, avocat mûr et riz vinaigré.", "Équilibré", "Japon", 30, 610, 35, 64, 24, "#e47e61",
                 ("Saumon", "Protéines", "g", 130), ("Riz à sushi", "Féculents", "g", 75), ("Avocat", "Légumes", "pièce(s)", 0.5), ("Concombre", "Légumes", "g", 60), ("Vinaigre de riz", "Épicerie & Produits laitiers", "ml", 15)),
-            Make("Poêlée de légumes croquants et tofu grillé", "Des légumes colorés sautés avec du tofu doré et une touche de soja.", "Végétarien", 25, 430, 27, 44, 16, "#68a77c",
+            Make("Poêlée de légumes croquants et tofu grillé", "Des légumes colorés sautés avec du tofu doré et une touche de soja.", "Végétarien", "Chine", 25, 430, 27, 44, 16, "#68a77c",
                 ("Tofu ferme", "Protéines", "g", 150), ("Brocoli", "Légumes", "g", 100), ("Poivron", "Légumes", "pièce(s)", 0.5), ("Nouilles de riz", "Féculents", "g", 60), ("Sauce soja", "Épicerie & Produits laitiers", "ml", 15)),
-            Make("Pâtes complètes bolognaise maison", "Une sauce mijotée aux tomates et au bœuf, servie avec des pâtes complètes.", "Protéiné", 40, 590, 36, 72, 17, "#bd674d",
+            Make("Pâtes complètes bolognaise maison", "Une sauce mijotée aux tomates et au bœuf, servie avec des pâtes complètes.", "Protéiné", "Italie", 40, 590, 36, 72, 17, "#bd674d",
                 ("Bœuf haché", "Protéines", "g", 120), ("Pâtes complètes", "Féculents", "g", 80), ("Tomates concassées", "Légumes", "g", 150), ("Carotte", "Légumes", "pièce(s)", 0.5), ("Parmesan", "Épicerie & Produits laitiers", "g", 10)),
-            Make("Omelette aux champignons et épinards", "Omelette moelleuse aux champignons poêlés et jeunes pousses d'épinards.", "Express", 15, 370, 28, 12, 24, "#8cae63",
+            Make("Omelette aux champignons et épinards", "Omelette moelleuse aux champignons poêlés et jeunes pousses d'épinards.", "Express", "France", 15, 370, 28, 12, 24, "#8cae63",
                 ("Œufs", "Protéines", "pièce(s)", 2), ("Champignons", "Légumes", "g", 100), ("Épinards", "Légumes", "g", 60), ("Emmental", "Épicerie & Produits laitiers", "g", 20), ("Pain complet", "Féculents", "g", 40)),
-            Make("Wrap poulet crudités et sauce yaourt", "Un wrap pratique garni de poulet grillé, de crudités et d'une sauce au yaourt.", "Express", 20, 480, 38, 48, 14, "#d58a55",
+            Make("Wrap poulet crudités et sauce yaourt", "Un wrap pratique garni de poulet grillé, de crudités et d'une sauce au yaourt.", "Express", "Liban", 20, 480, 38, 48, 14, "#d58a55",
                 ("Poulet", "Protéines", "g", 120), ("Tortilla de blé", "Féculents", "pièce(s)", 1), ("Laitue", "Légumes", "g", 30), ("Tomate", "Légumes", "pièce(s)", 0.5), ("Yaourt nature", "Épicerie & Produits laitiers", "g", 40))
         };
 

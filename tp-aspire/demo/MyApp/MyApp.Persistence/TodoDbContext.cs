@@ -30,6 +30,10 @@ public sealed class TodoDbContext(DbContextOptions<TodoDbContext> options)
             entity.Property(recipe => recipe.Name).HasMaxLength(160).IsRequired();
             entity.Property(recipe => recipe.Description).HasMaxLength(2000).IsRequired();
             entity.Property(recipe => recipe.Category).HasMaxLength(80).IsRequired();
+            entity.Property(recipe => recipe.OriginCountry)
+                .HasMaxLength(80)
+                .HasDefaultValue("International")
+                .IsRequired();
             entity.Property(recipe => recipe.ReferenceImageUrl).HasMaxLength(2000).IsRequired();
         });
 

@@ -10,13 +10,15 @@ public sealed class NutriBatchClient(
     AuthenticationStateProvider authenticationStateProvider)
 {
     public Task<List<RecipeDto>> GetRecipesAsync(
-        string? search, int? maxCalories, CancellationToken cancellationToken = default)
+        string? search, int? maxCalories, string? country = null, CancellationToken cancellationToken = default)
     {
         var query = new List<string>();
         if (!string.IsNullOrWhiteSpace(search))
             query.Add($"search={Uri.EscapeDataString(search.Trim())}");
         if (maxCalories is > 0)
             query.Add($"maxCalories={maxCalories.Value}");
+        if (!string.IsNullOrWhiteSpace(country))
+            query.Add($"country={Uri.EscapeDataString(country.Trim())}");
         var suffix = query.Count == 0 ? "" : $"?{string.Join("&", query)}";
         return GetAsync<List<RecipeDto>>($"/api/recipes{suffix}", false, cancellationToken);
     }

@@ -23,7 +23,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("MyApp.AppHost")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+fe7f6b5033883aff4c6acb5f104727f27af96693")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+8cbf73fdc33492f85877070d3cfb8c9e6de89cc4")]
 [assembly: System.Reflection.AssemblyProductAttribute("MyApp.AppHost")]
 [assembly: System.Reflection.AssemblyTitleAttribute("MyApp.AppHost")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

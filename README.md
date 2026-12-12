@@ -15,7 +15,7 @@ La solution se trouve dans `tp-aspire/demo/MyApp/MyApp.sln` et conserve l'archit
 - **MyApp.ServiceDefaults** : découverte de services, résilience, télémétrie et contrôles de santé.
 - **tp-aspire/keycloak** : realm NutriBatch et script de configuration des mots de passe de démonstration.
 
-La base `nutribatch` est mise à jour par les migrations EF Core au démarrage de l'API et alimentée lorsqu'elle ne contient pas encore de recettes. Le jeu initial comprend six recettes et trois publications photo de démonstration.
+La base `nutribatch` est mise à jour par les migrations EF Core au démarrage de l'API et alimentée lorsqu'elle ne contient pas encore de recettes. Le jeu initial comprend six recettes, chacune identifiée par son pays d'origine, et trois publications photo de démonstration. Le catalogue peut être filtré par pays sur l'accueil et dans le planning; les administrateurs peuvent renseigner le pays lors de la création d'une recette.
 
 Le journal communautaire utilise SignalR (`/hubs/community`) pour actualiser le mur photo en direct après un repas partagé ou une modération. Un worker supprime chaque jour les repas planifiés non cuisinés datant de plus de 30 jours. Les calculs de liste de courses et de bilan calorique disposent de tests paramétrés xUnit, compatibles avec le runner `dotnet test`/VSTest actuellement configuré.
 

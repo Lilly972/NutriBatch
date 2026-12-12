@@ -136,6 +136,13 @@ namespace MyApp.Persistence.Migrations
                         .HasMaxLength(160)
                         .HasColumnType("nvarchar(160)");
 
+                    b.Property<string>("OriginCountry")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(80)
+                        .HasColumnType("nvarchar(80)")
+                        .HasDefaultValue("International");
+
                     b.Property<int>("PrepTimeMinutes")
                         .HasColumnType("int");
 

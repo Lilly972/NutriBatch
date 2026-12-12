@@ -61,6 +61,19 @@
             </select>
         </div>
         <div class="form-field">
+            <label for="recipe-origin-country">Pays d'origine</label>
+            <input id="recipe-origin-country" class="form-control" list="origin-country-suggestions"
+                   maxlength="80" required @bind="originCountry" />
+            <datalist id="origin-country-suggestions">
+                <option value="France"></option>
+                <option value="Italie"></option>
+                <option value="Japon"></option>
+                <option value="Inde"></option>
+                <option value="Mexique"></option>
+                <option value="Liban"></option>
+            </datalist>
+        </div>
+        <div class="form-field">
             <label for="recipe-time">Préparation (min)</label>
             <input id="recipe-time" class="form-control" type="number" min="1" @bind="prepTime" />
         </div>
@@ -135,7 +148,7 @@
             @foreach (var recipe in recipes.OrderBy(recipe => recipe.Name))
             {
                 <div class="admin-list-item" @key="recipe.Id">
-                    <span><strong>@recipe.Name</strong><span class="muted ms-2">@recipe.Category · @recipe.Calories kcal</span></span>
+                    <span><strong>@recipe.Name</strong><span class="muted ms-2">@recipe.Category · @recipe.OriginCountry · @recipe.Calories kcal</span></span>
                     <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteRecipeAsync(recipe.Id)">Supprimer</button>
                 </div>
             }
@@ -152,6 +165,7 @@
     private string ingredientUnit = "g";
     private string recipeName = "";
     private string recipeCategory = "Équilibré";
+    private string originCountry = "International";
     private string description = "";
     private string referenceImageUrl = "";
     private int prepTime = 20;
@@ -225,10 +239,11 @@
                 return;
             }
             await Client.AddRecipeAsync(new CreateRecipeRequest(
-                recipeName, description, recipeCategory, prepTime, calories, proteins, carbs, fats,
+                recipeName, description, recipeCategory, originCountry, prepTime, calories, proteins, carbs, fats,
                 referenceImageUrl, recipeIngredients.ToList()));
             recipeName = "";
             description = "";
+            originCountry = "International";
             recipeIngredients.Clear();
             recipes = await Client.GetRecipesAsync(null, null);
             notice = "La recette a été créée.";

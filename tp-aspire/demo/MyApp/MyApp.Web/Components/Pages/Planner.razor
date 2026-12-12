@@ -28,11 +28,22 @@
             else
             {
                 <div class="form-field mb-3">
+                    <label for="recipe-country">Pays d'origine</label>
+                    <select id="recipe-country" class="form-select"
+                            @bind="selectedOriginCountry" @bind:after="FilterRecipesByCountryAsync">
+                        <option value="">Tous les pays</option>
+                        @foreach (var country in availableOriginCountries)
+                        {
+                            <option value="@country">@country</option>
+                        }
+                    </select>
+                </div>
+                <div class="form-field mb-3">
                     <label for="recipe">Recette</label>
                     <select id="recipe" class="form-select" @bind="recipeId">
                         @foreach (var recipe in recipes)
                         {
-                            <option value="@recipe.Id">@recipe.Name (@recipe.Calories kcal)</option>
+                            <option value="@recipe.Id">@recipe.Name — @recipe.OriginCountry (@recipe.Calories kcal)</option>
                         }
                     </select>
                 </div>
@@ -176,8 +187,10 @@
 
 @code {
     private List<RecipeDto> recipes = [];
+    private List<string> availableOriginCountries = [];
     private List<MealPlanDto> plans = [];
     private int? recipeId;
+    private string? selectedOriginCountry;
     private DateOnly planDate = DateOnly.FromDateTime(DateTime.Today);
     private string mealType = "Déjeuner";
     private int calorieGoal = 1500;
@@ -205,6 +218,11 @@
         try
         {
             recipes = await Client.GetRecipesAsync(null, null);
+            availableOriginCountries = recipes
+                .Select(recipe => recipe.OriginCountry)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(country => country, StringComparer.OrdinalIgnoreCase)
+                .ToList();
             recipeId = recipes.FirstOrDefault()?.Id;
             plans = await Client.GetMealPlansAsync();
         }
@@ -216,6 +234,23 @@
         finally
         {
             loading = false;
+        }
+    }
+
+    private async Task FilterRecipesByCountryAsync()
+    {
+        try
+        {
+            error = null;
+            recipes = await Client.GetRecipesAsync(null, null, selectedOriginCountry);
+            recipeId = recipes.FirstOrDefault()?.Id;
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Filtrage des recettes par pays impossible.");
+            recipes = [];
+            recipeId = null;
+            error = "Les recettes de ce pays n'ont pas pu être chargées. Réessayez.";
         }
     }
 

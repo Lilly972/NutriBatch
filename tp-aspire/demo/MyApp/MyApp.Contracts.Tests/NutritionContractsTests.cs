@@ -24,7 +24,7 @@ public class NutritionContractsTests
     public void RecipeDto_keeps_macros_and_nested_ingredient_contract()
     {
         var recipe = new RecipeDto(
-            7, "Bowl", "Description", "Équilibré", 20, 510, 32, 54, 18,
+            7, "Bowl", "Description", "Équilibré", "Japon", 20, 510, 32, 54, 18,
             "https://example.test/recipe.jpg",
             [new RecipeIngredientDto("Riz", "Féculents", "g", 80)]);
 
@@ -34,6 +34,7 @@ public class NutritionContractsTests
         Assert.NotNull(restored);
         Assert.Equal(510, restored.Calories);
         Assert.Equal(32, restored.Proteins);
+        Assert.Equal("Japon", restored.OriginCountry);
         Assert.Equal("Riz", Assert.Single(restored.Ingredients).Name);
         Assert.Equal(80, restored.Ingredients[0].Quantity);
     }

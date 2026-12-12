@@ -14,7 +14,7 @@ public static class NutriBatchEndpoints
     public static IEndpointRouteBuilder MapNutriBatchEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/recipes", async (
-            string? search, int? maxCalories, TodoDbContext db, CancellationToken ct) =>
+            string? search, int? maxCalories, string? country, TodoDbContext db, CancellationToken ct) =>
         {
             var query = db.Recipes.AsNoTracking().AsQueryable();
             if (!string.IsNullOrWhiteSpace(search))
@@ -25,6 +25,8 @@ public static class NutriBatchEndpoints
 
             if (maxCalories is >= 0)
                 query = query.Where(recipe => recipe.Calories <= maxCalories.Value);
+
+            query = query.Where(RecipeCountryFilter.For<Recipe>(recipe => recipe.OriginCountry, country));
 
             var recipes = await query
                 .Include(recipe => recipe.RecipeIngredients)
@@ -212,6 +214,7 @@ public static class NutriBatchEndpoints
         {
             if (string.IsNullOrWhiteSpace(request.Name) ||
                 string.IsNullOrWhiteSpace(request.Category) ||
+                string.IsNullOrWhiteSpace(request.OriginCountry) || request.OriginCountry.Trim().Length > 80 ||
                 request.PrepTimeMinutes <= 0 ||
                 request.Calories < 0 || request.Proteins < 0 || request.Carbs < 0 || request.Fats < 0 ||
                 request.Ingredients is null || request.Ingredients.Count == 0 ||
@@ -237,6 +240,7 @@ public static class NutriBatchEndpoints
                 Name = request.Name.Trim(),
                 Description = request.Description?.Trim() ?? "",
                 Category = request.Category.Trim(),
+                OriginCountry = request.OriginCountry.Trim(),
                 PrepTimeMinutes = request.PrepTimeMinutes,
                 Calories = request.Calories,
                 Proteins = request.Proteins,
@@ -298,7 +302,7 @@ public static class NutriBatchEndpoints
         "Membre";
 
     private static RecipeDto ToRecipeDto(Recipe recipe) => new(
-        recipe.Id, recipe.Name, recipe.Description, recipe.Category,
+        recipe.Id, recipe.Name, recipe.Description, recipe.Category, recipe.OriginCountry,
         recipe.PrepTimeMinutes, recipe.Calories, recipe.Proteins, recipe.Carbs, recipe.Fats,
         recipe.ReferenceImageUrl,
         recipe.RecipeIngredients
