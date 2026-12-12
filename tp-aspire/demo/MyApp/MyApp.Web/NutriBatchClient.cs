@@ -32,6 +32,16 @@ public sealed class NutriBatchClient(
     public Task AddMealPlanAsync(CreateMealPlanRequest request, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, "/api/mealplans", request, true, cancellationToken);
 
+    public Task<AutoGenerateWeekResult> AutoGenerateWeekAsync(
+        AutoGenerateWeekRequest request, CancellationToken cancellationToken = default) =>
+        SendForResultAsync<AutoGenerateWeekResult>(
+            "/api/mealplans/auto-generate", request, cancellationToken);
+
+    public Task<DuplicatePreviousWeekResult> DuplicatePreviousWeekAsync(
+        DuplicatePreviousWeekRequest request, CancellationToken cancellationToken = default) =>
+        SendForResultAsync<DuplicatePreviousWeekResult>(
+            "/api/mealplans/duplicate-previous-week", request, cancellationToken);
+
     public Task CompleteMealPlanAsync(
         int id, CompleteMealPlanRequest request, CancellationToken cancellationToken = default) =>
         SendAsync(HttpMethod.Post, $"/api/mealplans/{id}/complete", request, true, cancellationToken);
@@ -78,6 +88,20 @@ public sealed class NutriBatchClient(
             request.Headers.Authorization = await GetAuthorizationHeaderAsync();
         using var response = await http.SendAsync(request, cancellationToken);
         response.EnsureSuccessStatusCode();
+    }
+
+    private async Task<T> SendForResultAsync<T>(
+        string uri, object body, CancellationToken cancellationToken)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, uri)
+        {
+            Content = JsonContent.Create(body)
+        };
+        request.Headers.Authorization = await GetAuthorizationHeaderAsync();
+        using var response = await http.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<T>(cancellationToken)
+            ?? throw new InvalidOperationException($"La réponse de {uri} est vide.");
     }
 
     private async Task<AuthenticationHeaderValue> GetAuthorizationHeaderAsync()

@@ -17,6 +17,22 @@
     <p class="alert alert-success" role="status">@notice</p>
 }
 
+<section class="panel mb-4">
+    <h2>Actions rapides de la semaine</h2>
+    <div class="form-grid align-items-end">
+        <div class="form-field">
+            <label for="week-start">Début de la semaine</label>
+            <InputDate id="week-start" class="form-control" @bind-Value="weekStartDate" />
+        </div>
+        <button class="btn btn-primary" disabled="@weekActionInProgress" @onclick="GenerateBalancedWeekAsync">
+            Générer ma semaine équilibrée
+        </button>
+        <button class="btn btn-outline-primary" disabled="@weekActionInProgress" @onclick="DuplicatePreviousWeekAsync">
+            Dupliquer la semaine précédente
+        </button>
+    </div>
+</section>
+
 <div class="planner-layout">
     <aside>
         <section class="panel admin-section">
@@ -48,6 +64,15 @@
                     </select>
                 </div>
                 <div class="form-grid">
+                    <div class="form-field">
+                        <label for="servings">Portions</label>
+                        <select id="servings" class="form-select" @bind="servings">
+                            @for (var count = 1; count <= 6; count++)
+                            {
+                                <option value="@count">@(count == 1 ? "1 personne" : $"{count} personnes")</option>
+                            }
+                        </select>
+                    </div>
                     <div class="form-field">
                         <label for="plan-date">Date</label>
                         <InputDate id="plan-date" class="form-control" @bind-Value="planDate" />
@@ -118,6 +143,7 @@
                             <img src="@meal.RecipeImageUrl" alt="@meal.RecipeName" />
                             <div>
                                 <span class="category-pill">@meal.MealType</span>
+                                <span class="category-pill">x@meal.Servings parts</span>
                                 <h3>@meal.RecipeName</h3>
                                 <p class="muted mb-1">@meal.Calories kcal · @meal.Proteins g de protéines</p>
                                 @if (meal.IsCompleted)
@@ -191,6 +217,8 @@
     private List<MealPlanDto> plans = [];
     private int? recipeId;
     private string? selectedOriginCountry;
+    private int servings = 1;
+    private DateOnly weekStartDate = StartOfWeek(DateOnly.FromDateTime(DateTime.Today));
     private DateOnly planDate = DateOnly.FromDateTime(DateTime.Today);
     private string mealType = "Déjeuner";
     private int calorieGoal = 1500;
@@ -202,6 +230,7 @@
     private string? error;
     private string? notice;
     private bool loading = true;
+    private bool weekActionInProgress;
 
     private CalorieSummary TodayCalorieSummary => MealPlanCalculations.CalculateCalorieSummary(
         plans.Select(plan => new MealNutrition(plan.Date, plan.Calories)),
@@ -264,7 +293,7 @@
         try
         {
             error = null;
-            await Client.AddMealPlanAsync(new CreateMealPlanRequest(recipeId.Value, planDate, mealType));
+            await Client.AddMealPlanAsync(new CreateMealPlanRequest(recipeId.Value, planDate, mealType, servings));
             plans = await Client.GetMealPlansAsync();
             notice = "Le repas a été ajouté à votre planning.";
         }
@@ -272,6 +301,71 @@
         {
             Logger.LogError(exception, "Ajout d'un repas impossible.");
             error = "Le repas n'a pas pu être ajouté. Réessayez.";
+        }
+    }
+
+    private async Task GenerateBalancedWeekAsync()
+    {
+        error = null;
+        notice = null;
+        weekActionInProgress = true;
+        try
+        {
+            var result = await Client.AutoGenerateWeekAsync(
+                new AutoGenerateWeekRequest(weekStartDate, calorieGoal, servings));
+            notice = result.MealsAdded == 0
+                ? "Aucun créneau supplémentaire ne peut être rempli pour cette semaine avec l'objectif choisi."
+                : $"{result.MealsAdded} repas ajouté(s) à votre semaine équilibrée.";
+            await RefreshPlansAfterWeekActionAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Génération automatique de la semaine impossible.");
+            error = "La semaine n'a pas pu être générée. Vérifiez l'objectif calorique puis réessayez.";
+        }
+        finally
+        {
+            weekActionInProgress = false;
+        }
+    }
+
+    private async Task DuplicatePreviousWeekAsync()
+    {
+        error = null;
+        notice = null;
+        weekActionInProgress = true;
+        try
+        {
+            var result = await Client.DuplicatePreviousWeekAsync(
+                new DuplicatePreviousWeekRequest(weekStartDate));
+            notice = !result.PreviousWeekHasMeals
+                ? "La semaine précédente ne contient aucun repas à dupliquer."
+                : result.MealsAdded == 0
+                    ? "Aucun repas copié : les créneaux de la semaine cible sont déjà occupés."
+                    : $"{result.MealsAdded} repas copié(s) depuis la semaine précédente.";
+            await RefreshPlansAfterWeekActionAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Duplication de la semaine précédente impossible.");
+            error = "La semaine précédente n'a pas pu être dupliquée. Réessayez.";
+        }
+        finally
+        {
+            weekActionInProgress = false;
+        }
+    }
+
+    private async Task RefreshPlansAfterWeekActionAsync()
+    {
+        try
+        {
+            plans = await Client.GetMealPlansAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Logger.LogError(exception, "Rechargement du planning après action impossible.");
+            error = "L'action a été enregistrée, mais le planning n'a pas pu être actualisé.";
         }
     }
 
@@ -354,4 +448,7 @@
 
     private static int Progress(int value, int goal) =>
         goal <= 0 ? 0 : Math.Clamp((int)Math.Round(value * 100d / goal), 0, 100);
+
+    private static DateOnly StartOfWeek(DateOnly date) =>
+        date.AddDays(-(((int)date.DayOfWeek + 6) % 7));
 }

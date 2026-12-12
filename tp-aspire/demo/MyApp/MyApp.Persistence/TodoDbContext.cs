@@ -63,6 +63,7 @@ public sealed class TodoDbContext(DbContextOptions<TodoDbContext> options)
             entity.Property(meal => meal.UserId).HasMaxLength(200).IsRequired();
             entity.Property(meal => meal.UserDisplayName).HasMaxLength(200).IsRequired();
             entity.Property(meal => meal.MealType).HasMaxLength(40).IsRequired();
+            entity.Property(meal => meal.Servings).HasDefaultValue(1).IsRequired();
             entity.Property(meal => meal.UserPhotoBase64).HasMaxLength(3_000_000);
             entity.HasIndex(meal => new { meal.UserId, meal.Date });
             entity.HasOne(meal => meal.Recipe)

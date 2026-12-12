@@ -77,6 +77,11 @@ public static class NutriBatchEndpoints
             var userId = GetUserId(user);
             if (userId is null)
                 return Results.Unauthorized();
+            if (request.Servings is < 1 or > 10)
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    [nameof(request.Servings)] = ["Le nombre de portions doit être compris entre 1 et 10."]
+                });
             if (!MealTypes.Contains(request.MealType, StringComparer.Ordinal))
                 return Results.ValidationProblem(new Dictionary<string, string[]>
                 {
@@ -95,13 +100,141 @@ public static class NutriBatchEndpoints
                 UserDisplayName = GetDisplayName(user),
                 RecipeId = recipe.Id,
                 Date = request.Date,
-                MealType = request.MealType
+                MealType = request.MealType,
+                Servings = request.Servings
             };
             db.MealPlans.Add(meal);
             await db.SaveChangesAsync(ct);
             return Results.Created($"/api/mealplans/{meal.Id}", new MealPlanDto(
                 meal.Id, meal.UserDisplayName, recipe.Id, recipe.Name, recipe.ReferenceImageUrl,
-                recipe.Calories, recipe.Proteins, meal.Date, meal.MealType, false, null, null, null));
+                recipe.Calories, recipe.Proteins, meal.Date, meal.MealType, meal.Servings,
+                false, null, null, null));
+        }).RequireAuthorization();
+
+        endpoints.MapPost("/api/mealplans/auto-generate", async (
+            AutoGenerateWeekRequest request, ClaimsPrincipal user, TodoDbContext db, CancellationToken ct) =>
+        {
+            var userId = GetUserId(user);
+            if (userId is null)
+                return Results.Unauthorized();
+            if (!IsValidWeekStartDate(request.WeekStartDate))
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    [nameof(request.WeekStartDate)] = ["La date de début ne permet pas de représenter une semaine complète."]
+                });
+            if (request.DailyCalorieTarget is < 1 or > 10000)
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    [nameof(request.DailyCalorieTarget)] = ["L'objectif calorique doit être compris entre 1 et 10 000."]
+                });
+            if (request.DefaultServings is < 1 or > 10)
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    [nameof(request.DefaultServings)] = ["Le nombre de portions doit être compris entre 1 et 10."]
+                });
+
+            var weekEndDate = request.WeekStartDate.AddDays(7);
+            var recipes = await db.Recipes.AsNoTracking()
+                .OrderBy(recipe => recipe.Id)
+                .Select(recipe => new WeekRecipeCandidate(recipe.Id, recipe.Calories))
+                .ToListAsync(ct);
+            var existingMeals = await db.MealPlans.AsNoTracking()
+                .Where(meal =>
+                    meal.UserId == userId &&
+                    meal.Date >= request.WeekStartDate &&
+                    meal.Date < weekEndDate)
+                .Select(meal => new ExistingWeekMeal(
+                    meal.Date, meal.MealType, meal.RecipeId, meal.Recipe.Calories))
+                .ToListAsync(ct);
+            var generatedMeals = MealPlanCalculations.GenerateBalancedWeek(
+                recipes,
+                request.WeekStartDate,
+                request.DailyCalorieTarget,
+                existingMeals,
+                request.DefaultServings);
+
+            var newMealPlans = generatedMeals.Select(meal => new MealPlan
+            {
+                UserId = userId,
+                UserDisplayName = GetDisplayName(user),
+                RecipeId = meal.RecipeId,
+                Date = meal.Date,
+                MealType = meal.MealType,
+                Servings = meal.Servings
+            }).ToArray();
+            if (newMealPlans.Length > 0)
+            {
+                db.MealPlans.AddRange(newMealPlans);
+                await db.SaveChangesAsync(ct);
+            }
+
+            return Results.Ok(new AutoGenerateWeekResult(newMealPlans.Length));
+        }).RequireAuthorization();
+
+        endpoints.MapPost("/api/mealplans/duplicate-previous-week", async (
+            DuplicatePreviousWeekRequest request, ClaimsPrincipal user, TodoDbContext db, CancellationToken ct) =>
+        {
+            var userId = GetUserId(user);
+            if (userId is null)
+                return Results.Unauthorized();
+            if (!IsValidWeekStartDate(request.WeekStartDate))
+                return Results.ValidationProblem(new Dictionary<string, string[]>
+                {
+                    [nameof(request.WeekStartDate)] = ["La date de début ne permet pas de représenter une semaine complète."]
+                });
+
+            var previousWeekStart = request.WeekStartDate.AddDays(-7);
+            var previousWeekMeals = await db.MealPlans.AsNoTracking()
+                .Where(meal =>
+                    meal.UserId == userId &&
+                    meal.Date >= previousWeekStart &&
+                    meal.Date < request.WeekStartDate)
+                .OrderBy(meal => meal.Date)
+                .ThenBy(meal => meal.MealType)
+                .ToListAsync(ct);
+            if (previousWeekMeals.Count == 0)
+                return Results.Ok(new DuplicatePreviousWeekResult(0, false));
+
+            var targetWeekEnd = request.WeekStartDate.AddDays(7);
+            var occupiedSlots = await db.MealPlans.AsNoTracking()
+                .Where(meal =>
+                    meal.UserId == userId &&
+                    meal.Date >= request.WeekStartDate &&
+                    meal.Date < targetWeekEnd)
+                .Select(meal => new { meal.Date, meal.MealType })
+                .ToListAsync(ct);
+            var occupiedSlotKeys = occupiedSlots
+                .Select(meal => (meal.Date, meal.MealType))
+                .ToHashSet();
+            var copies = new List<MealPlan>();
+            foreach (var meal in previousWeekMeals)
+            {
+                var targetDate = meal.Date.AddDays(7);
+                if (!occupiedSlotKeys.Add((targetDate, meal.MealType)))
+                    continue;
+
+                copies.Add(new MealPlan
+                {
+                    UserId = userId,
+                    UserDisplayName = GetDisplayName(user),
+                    RecipeId = meal.RecipeId,
+                    Date = targetDate,
+                    MealType = meal.MealType,
+                    Servings = meal.Servings,
+                    IsCompleted = false,
+                    UserPhotoBase64 = null,
+                    Rating = null,
+                    CompletedAt = null
+                });
+            }
+
+            if (copies.Count > 0)
+            {
+                db.MealPlans.AddRange(copies);
+                await db.SaveChangesAsync(ct);
+            }
+
+            return Results.Ok(new DuplicatePreviousWeekResult(copies.Count, true));
         }).RequireAuthorization();
 
         endpoints.MapPost("/api/mealplans/{id:int}/complete", async (
@@ -166,6 +299,7 @@ public static class NutriBatchEndpoints
             var shoppingList = MealPlanCalculations.CalculateShoppingList(plans.Select(meal =>
                 new ShoppingListPlan(
                     meal.IsCompleted,
+                    meal.Servings,
                     meal.Recipe.RecipeIngredients.Select(link => new ShoppingListIngredient(
                         link.IngredientId,
                         link.Ingredient.Category,
@@ -295,6 +429,10 @@ public static class NutriBatchEndpoints
         user.FindFirstValue(ClaimTypes.NameIdentifier) ??
         user.FindFirstValue("preferred_username");
 
+    private static bool IsValidWeekStartDate(DateOnly date) =>
+        date >= DateOnly.MinValue.AddDays(7) &&
+        date <= DateOnly.MaxValue.AddDays(-7);
+
     private static string GetDisplayName(ClaimsPrincipal user) =>
         user.FindFirstValue("preferred_username") ??
         user.FindFirstValue(ClaimTypes.Name) ??
@@ -313,7 +451,7 @@ public static class NutriBatchEndpoints
 
     private static MealPlanDto ToMealPlanDto(MealPlan meal) => new(
         meal.Id, meal.UserDisplayName, meal.RecipeId, meal.Recipe.Name, meal.Recipe.ReferenceImageUrl,
-        meal.Recipe.Calories, meal.Recipe.Proteins, meal.Date, meal.MealType,
+        meal.Recipe.Calories, meal.Recipe.Proteins, meal.Date, meal.MealType, meal.Servings,
         meal.IsCompleted, meal.UserPhotoBase64, meal.Rating, meal.CompletedAt);
 
     private static bool IsValidPhotoDataUri(string? photo)

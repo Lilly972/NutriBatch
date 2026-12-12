@@ -26,6 +26,7 @@ public sealed record MealPlanDto(
     int Proteins,
     DateOnly Date,
     string MealType,
+    int Servings,
     bool IsCompleted,
     string? UserPhotoBase64,
     int? Rating,
@@ -39,7 +40,14 @@ public sealed record CommunityMealDto(
     int? Rating,
     DateTime? CompletedAt);
 
-public sealed record CreateMealPlanRequest(int RecipeId, DateOnly Date, string MealType);
+public sealed record CreateMealPlanRequest(int RecipeId, DateOnly Date, string MealType, int Servings = 1);
+public sealed record AutoGenerateWeekRequest(
+    DateOnly WeekStartDate,
+    int DailyCalorieTarget = 2000,
+    int DefaultServings = 1);
+public sealed record DuplicatePreviousWeekRequest(DateOnly WeekStartDate);
+public sealed record AutoGenerateWeekResult(int MealsAdded);
+public sealed record DuplicatePreviousWeekResult(int MealsAdded, bool PreviousWeekHasMeals);
 public sealed record CompleteMealPlanRequest(string? UserPhotoBase64, int? Rating);
 public sealed record CreateIngredientRequest(string Name, string Category, string Unit);
 public sealed record CreateRecipeIngredientRequest(int IngredientId, double Quantity);

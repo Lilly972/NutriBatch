@@ -81,6 +81,11 @@ namespace MyApp.Persistence.Migrations
                     b.Property<int>("RecipeId")
                         .HasColumnType("int");
 
+                    b.Property<int>("Servings")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<string>("UserDisplayName")
                         .IsRequired()
                         .HasMaxLength(200)

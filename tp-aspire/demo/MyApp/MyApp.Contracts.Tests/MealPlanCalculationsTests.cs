@@ -15,9 +15,23 @@ public class MealPlanCalculationsTests
     {
         var plans = new[]
         {
-            new ShoppingListPlan(false, [Ingredient(firstQuantity)]),
-            new ShoppingListPlan(false, [Ingredient(secondQuantity)])
+            new ShoppingListPlan(false, 1, [Ingredient(firstQuantity)]),
+            new ShoppingListPlan(false, 1, [Ingredient(secondQuantity)])
         };
+
+        var items = MealPlanCalculations.CalculateShoppingList(plans);
+
+        Assert.Single(items);
+        Assert.Equal(expectedQuantity, items[0].Quantity);
+    }
+
+    [Theory]
+    [InlineData(1, 80d)]
+    [InlineData(2, 160d)]
+    [InlineData(4, 320d)]
+    public void Shopping_list_scales_quantities_by_servings(int servings, double expectedQuantity)
+    {
+        var plans = new[] { new ShoppingListPlan(false, servings, [Ingredient(80)]) };
 
         var items = MealPlanCalculations.CalculateShoppingList(plans);
 
@@ -33,8 +47,8 @@ public class MealPlanCalculationsTests
     {
         var plans = new[]
         {
-            new ShoppingListPlan(true, [Ingredient(completedQuantity)]),
-            new ShoppingListPlan(false, [Ingredient(plannedQuantity)])
+            new ShoppingListPlan(true, 4, [Ingredient(completedQuantity)]),
+            new ShoppingListPlan(false, 1, [Ingredient(plannedQuantity)])
         };
 
         var items = MealPlanCalculations.CalculateShoppingList(plans);
@@ -65,6 +79,47 @@ public class MealPlanCalculationsTests
 
         Assert.Equal(expectedCalories, summary.CaloriesConsumed);
         Assert.Equal(expectedOverrun, summary.ExceedsGoal);
+    }
+
+    [Theory]
+    [InlineData(1500, 1000)]
+    [InlineData(1200, 700)]
+    public void Week_generation_respects_daily_target_and_keeps_occupied_slots(
+        int dailyCalorieTarget,
+        int occupiedMealCalories)
+    {
+        var weekStart = new DateOnly(2026, 12, 14);
+        var recipes = new[]
+        {
+            new WeekRecipeCandidate(1, 600),
+            new WeekRecipeCandidate(2, 500),
+            new WeekRecipeCandidate(3, 400),
+            new WeekRecipeCandidate(4, 370)
+        };
+        var existingMeals = new[]
+        {
+            new ExistingWeekMeal(weekStart, "Déjeuner", 99, occupiedMealCalories)
+        };
+
+        var generated = MealPlanCalculations.GenerateBalancedWeek(
+            recipes, weekStart, dailyCalorieTarget, existingMeals, defaultServings: 3);
+
+        Assert.DoesNotContain(generated, meal =>
+            meal.Date == weekStart && meal.MealType == "Déjeuner");
+        Assert.Contains(generated, meal =>
+            meal.Date == weekStart && meal.MealType == "Dîner");
+        Assert.All(Enumerable.Range(0, 7), offset =>
+        {
+            var date = weekStart.AddDays(offset);
+            var totalCalories = existingMeals
+                .Where(meal => meal.Date == date)
+                .Sum(meal => meal.Calories) +
+                generated.Where(meal => meal.Date == date).Sum(meal => meal.Calories);
+
+            Assert.True(totalCalories <= dailyCalorieTarget);
+        });
+        Assert.All(generated, meal => Assert.Equal(3, meal.Servings));
+        Assert.True(generated.Select(meal => meal.RecipeId).Distinct().Count() > 1);
     }
 
     private static ShoppingListIngredient Ingredient(double quantity) =>
