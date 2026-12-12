@@ -6,6 +6,7 @@ var database = builder.AddSqlServer("sql")
 
 var keycloak = builder.AddKeycloak("keycloak", 8090)
     .WithDataVolume()
+    .WithEnvironment("QUARKUS_HTTP_LIMITS_MAX_HEADER_SIZE", "32k")
     .WithRealmImport(Path.Combine(builder.AppHostDirectory, "Keycloak"));
 
 var api = builder.AddProject<Projects.MyApp_ApiService>("apiservice")

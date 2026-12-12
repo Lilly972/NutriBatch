@@ -38,6 +38,7 @@ dotnet run --project tp-aspire\demo\MyApp\MyApp.AppHost\MyApp.AppHost.csproj
 ```
 
 Le tableau de bord Aspire affiche les URL des services. Ouvrez le front-end sur son URL HTTPS; Keycloak est disponible sur `https://localhost:8090`.
+L'AppHost augmente la limite d'en-tête HTTP de Keycloak à `32k` via `QUARKUS_HTTP_LIMITS_MAX_HEADER_SIZE`; `KC_HTTP_MAX_QUEUED_REQUESTS` règle la file des requêtes, pas la taille des en-têtes. Le client OIDC désactive PAR et limite à cinq minutes la durée des cookies temporaires de corrélation et de nonce.
 
 ### Comptes de démonstration Keycloak
 
