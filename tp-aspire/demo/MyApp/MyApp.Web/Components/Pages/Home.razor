@@ -1,5 +1,6 @@
 @page "/"
 @implements IAsyncDisposable
+@using Microsoft.AspNetCore.SignalR
 @inject NutriBatchClient Client
 @inject ILogger<Home> Logger
 @inject IConfiguration Configuration
@@ -34,6 +35,9 @@
     @if (error is not null)
     {
         <p class="alert alert-warning" role="alert">@error</p>
+        <button class="btn btn-outline-primary btn-sm mb-3" @onclick="RetryCatalogAsync">
+            Réessayer
+        </button>
     }
     else if (recipes is null)
     {
@@ -87,7 +91,14 @@
         </div>
         <span class="muted">Les dernières assiettes partagées</span>
     </div>
-    @if (feed is null)
+    @if (feedError is not null)
+    {
+        <p class="alert alert-warning" role="alert">@feedError</p>
+        <button class="btn btn-outline-primary btn-sm mb-3" @onclick="RetryFeedAsync">
+            Réessayer
+        </button>
+    }
+    else if (feed is null)
     {
         <p>Chargement du journal photo…</p>
     }
@@ -127,6 +138,7 @@
     private string? search;
     private int? maxCalories;
     private string? error;
+    private string? feedError;
     private string? liveNotification;
     private HubConnection? communityConnection;
 
@@ -134,41 +146,133 @@
     {
         try
         {
-            recipes = await Client.GetRecipesAsync(null, null);
-            feed = await Client.GetCommunityFeedAsync();
-            await ConnectToCommunityHubAsync();
+            recipes = await SendWithStartupRetriesAsync(
+                () => Client.GetRecipesAsync(null, null), "catalogue");
         }
-        catch (HttpRequestException exception)
+        catch (Exception exception) when (IsApiAvailabilityFailure(exception))
         {
-            Logger.LogError(exception, "Chargement du catalogue ou du journal photo impossible.");
+            Logger.LogWarning(exception, "Chargement initial du catalogue impossible.");
             error = "Le catalogue est momentanément indisponible. Réessayez dans quelques instants.";
-            feed ??= [];
+            recipes = [];
         }
+
+        await RetryFeedAsync();
+        await ConnectToCommunityHubAsync();
     }
 
     private async Task ConnectToCommunityHubAsync()
     {
-        var apiBaseUrl = Configuration["Api:BaseUrl"] ?? "https://localhost:7379";
-        var baseUri = new Uri(apiBaseUrl.TrimEnd('/') + "/", UriKind.Absolute);
-        var hubUri = new Uri(baseUri, "hubs/community");
+        var hubUri = GetCommunityHubUri();
+        if (hubUri is null)
+            return;
 
-        communityConnection = new HubConnectionBuilder()
+        var connection = new HubConnectionBuilder()
             .WithUrl(hubUri)
             .WithAutomaticReconnect()
             .Build();
-        communityConnection.On("MealCompleted", () =>
+        communityConnection = connection;
+        connection.On("MealCompleted", () =>
             RefreshFeedFromNotificationAsync("Une nouvelle assiette vient d’être partagée."));
-        communityConnection.On("FeedUpdated", () =>
+        connection.On("FeedUpdated", () =>
             RefreshFeedFromNotificationAsync("Le journal photo vient d’être mis à jour."));
 
+        for (var attempt = 1; attempt <= StartupAttempts; attempt++)
+        {
+            try
+            {
+                await connection.StartAsync();
+                return;
+            }
+            catch (Exception exception) when (IsHubConnectionFailure(exception))
+            {
+                if (attempt < StartupAttempts)
+                {
+                    Logger.LogWarning(exception,
+                        "Connexion au Hub communautaire impossible (tentative {Attempt}/{MaxAttempts}).",
+                        attempt,
+                        StartupAttempts);
+                    await Task.Delay(TimeSpan.FromMilliseconds(500 * attempt));
+                    continue;
+                }
+
+                Logger.LogWarning(exception,
+                    "Connexion au journal communautaire temps réel impossible après {Attempts} tentatives.",
+                    StartupAttempts);
+                await connection.DisposeAsync();
+                communityConnection = null;
+            }
+        }
+    }
+
+    private Uri? GetCommunityHubUri()
+    {
+        var configuredHubUrl = Configuration["Api:HubUrl"];
+        var configuredApiUrl = Configuration["Api:BaseUrl"];
+        var baseUrl = configuredHubUrl ?? (
+            Uri.TryCreate(configuredApiUrl, UriKind.Absolute, out var configuredApiUri) &&
+            configuredApiUri.Scheme is "http" or "https"
+                ? configuredApiUrl
+                : "https://localhost:7379");
+
+        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var apiUri) ||
+            apiUri.Scheme is not ("http" or "https"))
+        {
+            Logger.LogError("URL du Hub SignalR invalide dans Api:HubUrl: {HubUrl}", baseUrl);
+            return null;
+        }
+
+        return new Uri(apiUri, "/hubs/community");
+    }
+
+    private async Task RetryCatalogAsync()
+    {
+        error = null;
         try
         {
-            await communityConnection.StartAsync();
+            recipes = await SendWithStartupRetriesAsync(
+                () => Client.GetRecipesAsync(search, maxCalories), "catalogue");
         }
-        catch (Exception exception) when (
-            exception is HttpRequestException or InvalidOperationException)
+        catch (Exception exception) when (IsApiAvailabilityFailure(exception))
         {
-            Logger.LogWarning(exception, "Connexion au journal communautaire temps réel impossible.");
+            Logger.LogWarning(exception, "Chargement du catalogue impossible.");
+            error = "Le catalogue est momentanément indisponible. Réessayez dans quelques instants.";
+            recipes = [];
+        }
+    }
+
+    private async Task RetryFeedAsync()
+    {
+        feedError = null;
+        try
+        {
+            feed = await SendWithStartupRetriesAsync(
+                () => Client.GetCommunityFeedAsync(), "journal communautaire");
+        }
+        catch (Exception exception) when (IsApiAvailabilityFailure(exception))
+        {
+            Logger.LogWarning(exception, "Chargement du journal communautaire impossible.");
+            feedError = "Le journal photo est momentanément indisponible.";
+            feed = [];
+        }
+    }
+
+    private async Task<T> SendWithStartupRetriesAsync<T>(Func<Task<T>> operation, string description)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await operation();
+            }
+            catch (Exception exception) when (IsTransient(exception) && attempt < StartupAttempts)
+            {
+                Logger.LogWarning(exception,
+                    "Appel initial au {Operation} échoué (tentative {Attempt}/{MaxAttempts}); nouvelle tentative.",
+                    description,
+                    attempt,
+                    StartupAttempts);
+                await Task.Delay(TimeSpan.FromMilliseconds(500 * attempt));
+            }
         }
     }
 
@@ -179,11 +283,13 @@
             try
             {
                 feed = await Client.GetCommunityFeedAsync();
+                feedError = null;
                 liveNotification = notification;
             }
-            catch (HttpRequestException exception)
+            catch (Exception exception) when (IsApiAvailabilityFailure(exception))
             {
                 Logger.LogWarning(exception, "Actualisation du journal communautaire impossible.");
+                feedError = "Le journal photo est momentanément indisponible.";
             }
 
             StateHasChanged();
@@ -197,12 +303,37 @@
             error = null;
             recipes = await Client.GetRecipesAsync(search, maxCalories);
         }
-        catch (HttpRequestException exception)
+        catch (Exception exception) when (IsApiAvailabilityFailure(exception))
         {
-            Logger.LogError(exception, "Recherche de recettes impossible.");
+            Logger.LogWarning(exception, "Recherche de recettes impossible.");
             error = "La recherche a échoué. Vérifiez la disponibilité du service.";
         }
     }
+
+    private const int StartupAttempts = 2;
+
+    private static bool IsTransient(Exception exception)
+    {
+        if (exception is HttpRequestException requestException)
+        {
+            var statusCode = requestException.StatusCode;
+            return statusCode is null or System.Net.HttpStatusCode.RequestTimeout or
+                System.Net.HttpStatusCode.TooManyRequests ||
+                statusCode is not null && (int)statusCode.Value >= 500;
+        }
+
+        return exception is OperationCanceledException or Polly.Timeout.TimeoutRejectedException or
+            Polly.CircuitBreaker.BrokenCircuitException or InvalidOperationException;
+    }
+
+    private static bool IsApiAvailabilityFailure(Exception exception) =>
+        exception is HttpRequestException or OperationCanceledException or
+            Polly.Timeout.TimeoutRejectedException or Polly.CircuitBreaker.BrokenCircuitException or
+            InvalidOperationException;
+
+    private static bool IsHubConnectionFailure(Exception exception) =>
+        IsApiAvailabilityFailure(exception) ||
+        exception is Microsoft.AspNetCore.SignalR.HubException;
 
     public async ValueTask DisposeAsync()
     {

@@ -15,7 +15,7 @@ var api = builder.AddProject<Projects.MyApp_ApiService>("apiservice")
 
 builder.AddProject<Projects.MyApp_Web>("webfrontend", launchProfileName: "https")
     .WithReference(api)
-    .WithEnvironment("Api__BaseUrl", api.GetEndpoint("https"))
+    .WithEnvironment("Api__HubUrl", api.GetEndpoint("https"))
     .WaitFor(api)
     .WaitFor(keycloak);
 
